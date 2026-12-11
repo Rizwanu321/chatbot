@@ -159,6 +159,8 @@ ENV/
 env.bak/
 venv.bak/
 
+Render PostgreSQL.session.sql
+
 # Conda environments
 conda-meta/
 
