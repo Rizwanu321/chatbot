@@ -3,7 +3,7 @@ import logging
 from pathlib import Path
 from docx import Document
 from pypdf import PdfReader
-from app.aws import client, embed
+from app.aws import client, embed_many, embed_label
 from app.vector import upsert
 from app.config import settings
 from app.db import connection, audit
@@ -26,7 +26,9 @@ def parse(blob: bytes, suffix: str):
     return [(1, blob.decode('utf-8'))]
 
 
-def chunks(text, size=1200, overlap=180):
+def chunks(text, size=None, overlap=None):
+    size = size or settings().chunk_chars
+    overlap = settings().chunk_overlap if overlap is None else overlap
     text = ' '.join(text.split())
     pos = 0
     while pos < len(text):
@@ -62,21 +64,34 @@ def process_s3_key(key):
         if not parts:
             raise ValueError(
                 'No extractable text; scanned PDFs need Textract OCR')
-        vectors = []
-        for i, (page, part) in enumerate(parts):
-            vectors.append({'id': f'{doc["id"]}:{doc["current_version"]}:{i}',
-                            'values': embed(part), 'metadata': {'document_id': str(doc['id']),
-                                                                'title': doc['title'], 'page': page, 'text': part,
-                                                                'owner_sub': doc['owner_sub'], 'allowed_groups': doc['allowed_groups']}})
+
+        # One batched call for the whole document (no per-chunk API calls).
+        embeddings = embed_many([part for _, part in parts])
+        label = embed_label()
+        vectors = [{'id': f'{doc["id"]}:{doc["current_version"]}:{i}',
+                    'values': vec,
+                    'metadata': {'document_id': str(doc['id']),
+                                 'title': doc['title'], 'page': page, 'text': part,
+                                 'owner_sub': doc['owner_sub'], 'allowed_groups': doc['allowed_groups'],
+                                 'embed_model': label}}
+                   for i, ((page, part), vec) in enumerate(zip(parts, embeddings))]
+
         # Keep batches small; Pinecone metadata must fit the index's limits.
         for i in range(0, len(vectors), 50):
             upsert(doc['tenant_id'], vectors[i:i+50])
+
+        est_tokens = sum(len(part)
+                         # rough: ~4 chars per token
+                         for _, part in parts) // 4
         with connection() as conn:
             conn.execute(
                 "UPDATE documents SET status='ready' WHERE id=%s", (doc['id'],))
             audit(conn, doc['owner_sub'], doc['tenant_id'], 'ingest_ready', {
                   'document_id': str(doc['id']), 'chunks': len(parts)})
-        log.info('Ingested document %s chunks=%d', doc['id'], len(parts))
+            audit(conn, doc['owner_sub'], doc['tenant_id'], 'embed_tokens_est', {
+                  'document_id': str(doc['id']), 'tokens': est_tokens, 'model': label})
+        log.info('Ingested document %s chunks=%d model=%s',
+                 doc['id'], len(parts), label)
     except Exception:
         log.exception('Ingestion failed for key %s', key)
         with connection() as conn:

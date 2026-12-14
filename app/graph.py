@@ -27,9 +27,10 @@ def retrieve(s):
     # Include the most recent user question for short follow-ups such as 'summarize that'.
     prior_questions = [m['content']
                        for m in s.get('history', []) if m['role'] == 'user']
-    query = (prior_questions[-1]+'\nFollow-up: ' +
+    query = (prior_questions[-1][:300] + '\nFollow-up: ' +
              s['question']) if prior_questions else s['question']
-    hits = search(p.tenant, embed(query), p.groups, p.subject)
+    # query=True applies the model's query-side prefix / input_type.
+    hits = search(p.tenant, embed(query, query=True), p.groups, p.subject)
     hits = [h for h in hits if h['score'] >= settings().min_relevance]
     sources = [{'index': i+1, 'document_id': h['metadata'].get('document_id', ''), 'title': h['metadata'].get(
         'title', ''), 'page': h['metadata'].get('page', 1), 'excerpt': h['metadata'].get('text', '')[:320]} for i, h in enumerate(hits)]
