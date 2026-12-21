@@ -72,6 +72,7 @@ def retrieve(s):
     sources = [
         {
             'index': i + 1,
+            'source_type': 'document',
             'document_id': h['metadata'].get('document_id', ''),
             'title': h['metadata'].get('title', ''),
             'page': h['metadata'].get('page', 1),
@@ -203,19 +204,20 @@ def _finalize_sources(
                 deduped.append(src)
         return deduped, 'answered'
 
-    threshold = max(0.65, settings().min_relevance)
-    best_by_doc: dict[str, tuple[int, dict]] = {}
+    doc_threshold = max(0.65, settings().min_relevance)
+    best_by_source: dict[str, tuple[int, dict]] = {}
     for pos, src in enumerate(sources):
         score = float(src.get('score') or 0.0)
+        threshold = 0.35 if src.get('source_type') == 'web' else doc_threshold
         if score < threshold:
             continue
-        doc_key = str(src.get('document_id') or src.get('title') or f'__idx_{pos}')
-        prev = best_by_doc.get(doc_key)
+        source_key = str(src.get('document_id') or src.get('url') or src.get('title') or f'__idx_{pos}')
+        prev = best_by_source.get(source_key)
         if prev is None or score > float(prev[1].get('score') or 0.0):
-            best_by_doc[doc_key] = (pos, src)
-    if best_by_doc:
-        top_per_doc = [src for _, src in sorted(best_by_doc.values(), key=lambda item: item[0])]
-        return top_per_doc, 'answered'
+            best_by_source[source_key] = (pos, src)
+    if best_by_source:
+        top_per_source = [src for _, src in sorted(best_by_source.values(), key=lambda item: item[0])]
+        return top_per_source, 'answered'
     return [], 'answered'
 
 

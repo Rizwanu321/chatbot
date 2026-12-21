@@ -76,6 +76,7 @@ The repository includes [render.yaml](./render.yaml) at the root (Render Bluepri
    - `RIUS_API_KEY`
    - `EMAIL_PROVIDER`, `EMAIL_FROM`
    - `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`
+   - `TAVILY_API_KEY` *(optional — enables live Web & Hybrid search modes in chat)*
    *(Optional: if you switch from SMTP to Resend or restrict email domains later, add `RESEND_API_KEY` or `EMAIL_ALLOWED_DOMAINS` manually in the Render Dashboard.)*
    *(Render auto-generates `JWT_SECRET_KEY`, and pre-configures non-secret defaults in `render.yaml`: `EMBED_PROVIDER=pinecone`, `PINECONE_EMBED_MODEL=multilingual-e5-large`, `EMBED_DIM=1024`, `PINECONE_INDEX_NAME=chatbot-rag-e5`, `PINECONE_CLOUD=aws`, `PINECONE_REGION=us-east-1`, `PINECONE_READY_TIMEOUT=180`, `MAX_UPLOAD_BYTES=10485760`, `GROQ_CHAT_MODEL=openai/gpt-oss-20b`, `GROQ_REASONING_EFFORT=low`, `CHAT_MAX_TOKENS=1500`, `CHUNK_CHARS=1000`, `CHUNK_OVERLAP=150`, `MIN_RELEVANCE=0.4`, `HITL_ENABLED=true`, `HITL_ALLOW_SELF_APPROVAL=true`, `MEMORY_TURNS=6`, `DEFAULT_TENANT=default-workspace`, `COOKIE_SECURE=true`, `COOKIE_SAMESITE=lax`, `ACCESS_TOKEN_EXPIRE_MINUTES=30`, `REFRESH_TOKEN_EXPIRE_DAYS=7`, `LOGIN_MAX_ATTEMPTS=5`, `LOGIN_WINDOW_MINUTES=15`, `SMTP_PORT=587`, `SMTP_USE_TLS=true`, `EMAIL_REQUIRE_APPROVAL=true`, `EMAIL_ALLOW_SELF_APPROVAL=false`, `EMAIL_MAX_REQUESTS_PER_HOUR=5`, `RIUS_SERVICE_NAME=chatbot-rag`, and `RIUS_DISABLED=false`.)*
 

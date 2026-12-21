@@ -141,15 +141,28 @@ def list_conversations(tenant: str, user_id: str, search: str = '') -> list[dict
     term = search.strip()
     with connection() as conn:
         if term:
+            like = f'%{term}%'
             return conn.execute(
-                """SELECT id, title, created_at, updated_at
-                   FROM conversations
-                   WHERE tenant_id=%s AND user_id=%s AND title ILIKE %s
-                   ORDER BY updated_at DESC LIMIT 100""",
-                (tenant, user_id, f'%{term}%'),
+                """SELECT c.id, c.title, c.created_at, c.updated_at, hit.matched_excerpt
+                   FROM conversations c
+                   LEFT JOIN LATERAL (
+                       SELECT LEFT(REGEXP_REPLACE(m.content, '\\s+', ' ', 'g'), 140) AS matched_excerpt
+                       FROM chat_messages m
+                       WHERE m.tenant_id = c.tenant_id
+                         AND m.user_id = c.user_id
+                         AND m.conversation_id = c.id
+                         AND m.status <> 'guardrail_blocked'
+                         AND m.content ILIKE %s
+                       ORDER BY m.id DESC
+                       LIMIT 1
+                   ) hit ON true
+                   WHERE c.tenant_id=%s AND c.user_id=%s
+                     AND (c.title ILIKE %s OR hit.matched_excerpt IS NOT NULL)
+                   ORDER BY c.updated_at DESC LIMIT 100""",
+                (like, tenant, user_id, like),
             ).fetchall()
         return conn.execute(
-            """SELECT id, title, created_at, updated_at
+            """SELECT id, title, created_at, updated_at, NULL::text AS matched_excerpt
                FROM conversations
                WHERE tenant_id=%s AND user_id=%s
                ORDER BY updated_at DESC LIMIT 100""",

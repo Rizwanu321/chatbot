@@ -1,6 +1,7 @@
 import json
 import logging
 import re
+from typing import Literal
 import uuid
 from pathlib import Path
 from urllib.parse import quote
@@ -21,7 +22,7 @@ from app.approvals import approval_pending_message
 from app.agents.email_agent import draft_email_action, send_approved_email
 from app.agents.supervisor import route_request
 from app.aws import client
-from app.config import settings
+from app.config import is_web_search_configured, settings
 from app.db import connection, audit
 from app.email_service import (
     EmailDeliveryError,
@@ -127,6 +128,7 @@ class Ask(BaseModel):
     question: str = Field(min_length=3, max_length=2000)
     conversation_id: uuid.UUID | None = None
     document_id: uuid.UUID | None = None
+    search_mode: Literal['docs', 'web', 'hybrid'] = 'docs'
 
 
 class UpdateConversation(BaseModel):
@@ -696,6 +698,16 @@ def _sse_event(event: str, payload: dict) -> str:
     return f'event: {event}\ndata: {json.dumps(payload, default=str)}\n\n'
 
 
+@app.get('/api/chat/capabilities', tags=['Chat'], summary='Get available chat search modes and provider status')
+def chat_capabilities(_p: Principal = Depends(get_current_principal)):
+    return {
+        'web_search_available': is_web_search_configured(),
+        'web_search_enabled': bool(settings().web_search_enabled),
+        'default_search_mode': 'docs',
+        'modes': ['docs', 'web', 'hybrid'],
+    }
+
+
 @app.post('/api/chat', tags=['Chat'], summary='Ask a question against your indexed documents')
 def ask(body: Ask, p: Principal = Depends(get_current_principal)):
     reason = classify_input(body.question)
@@ -703,15 +715,17 @@ def ask(body: Ask, p: Principal = Depends(get_current_principal)):
         raise HTTPException(400, 'Please enter a non-empty question.')
     if reason:
         return _handle_input_guardrail(p, body, reason)
-    _validate_selected_document(p, body.document_id)
+    if body.search_mode != 'web':
+        _validate_selected_document(p, body.document_id)
 
     prior = history(p.tenant, p.subject, body.conversation_id) if body.conversation_id else []
     route = route_request(
         p,
         body.question,
-        explicit_document_id=body.document_id,
+        explicit_document_id=body.document_id if body.search_mode != 'web' else None,
         hitl_enabled=settings().hitl_enabled,
         history=prior,
+        search_mode=body.search_mode,
     )
 
     if route.agent == 'email_agent':
@@ -744,11 +758,12 @@ def ask(body: Ask, p: Principal = Depends(get_current_principal)):
             'message_id': assistant_msg_id,
         }
 
-    effective_doc_id = body.document_id or (uuid.UUID(route.document_id) if route.document_id else None)
-    if route.agent == 'summary_agent':
-        result = chat(p, body.question, prior, effective_doc_id, route=route)
-    else:
-        result = chat(p, body.question, prior, effective_doc_id) if effective_doc_id is not None else chat(p, body.question, prior)
+    effective_doc_id = (
+        None
+        if body.search_mode == 'web'
+        else (body.document_id or (uuid.UUID(route.document_id) if route.document_id else None))
+    )
+    result = chat(p, body.question, prior, effective_doc_id, route=route)
     return _finalize_and_save_chat_result(p, body, conversation_id, route.agent, result)
 
 
@@ -757,7 +772,7 @@ def ask_stream(body: Ask, p: Principal = Depends(get_current_principal)):
     reason = classify_input(body.question)
     if reason == 'empty_input':
         raise HTTPException(400, 'Please enter a non-empty question.')
-    if not reason:
+    if not reason and body.search_mode != 'web':
         _validate_selected_document(p, body.document_id)
 
     def event_stream():
@@ -771,9 +786,10 @@ def ask_stream(body: Ask, p: Principal = Depends(get_current_principal)):
             route = route_request(
                 p,
                 body.question,
-                explicit_document_id=body.document_id,
+                explicit_document_id=body.document_id if body.search_mode != 'web' else None,
                 hitl_enabled=settings().hitl_enabled,
                 history=prior,
+                search_mode=body.search_mode,
             )
 
             if route.agent == 'email_agent':
@@ -812,7 +828,11 @@ def ask_stream(body: Ask, p: Principal = Depends(get_current_principal)):
                 })
                 return
 
-            effective_doc_id = body.document_id or (uuid.UUID(route.document_id) if route.document_id else None)
+            effective_doc_id = (
+                None
+                if body.search_mode == 'web'
+                else (body.document_id or (uuid.UUID(route.document_id) if route.document_id else None))
+            )
             final_result: dict | None = None
 
             for ev in rag_stream_chat(p, body.question, prior, effective_doc_id, route=route):
@@ -1090,6 +1110,7 @@ def metrics(p: Principal = Depends(require_admin)):
         'email_provider': cfg.email_provider,
         'hitl_enabled': bool(cfg.hitl_enabled),
         'email_require_approval': bool(cfg.email_require_approval),
+        'web_search_enabled': is_web_search_configured(),
     }
 
     return {

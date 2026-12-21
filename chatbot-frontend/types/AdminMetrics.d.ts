@@ -25,6 +25,7 @@ type AdminSystemInfo = {
   email_provider: string;
   hitl_enabled: boolean;
   email_require_approval: boolean;
+  web_search_enabled?: boolean;
 };
 
 type AdminAuditActivityItem = {

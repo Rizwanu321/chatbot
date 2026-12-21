@@ -12,6 +12,7 @@ import {
 import {
   ArrowDown,
   FileText,
+  Globe,
   History,
   PanelLeftClose,
   PanelLeftOpen,
@@ -46,6 +47,7 @@ import UpdateChatDialog from "./update-chat-dialog";
 type ConversationsQueryKey = ["conversations", string];
 type MessagesQueryKey = ["conversation-messages", string];
 type ChatDocsQueryKey = ["chat-documents"];
+type ChatCapabilitiesQueryKey = ["chat-capabilities"];
 
 const fetchConversationsClient = async ({
   queryKey,
@@ -85,9 +87,19 @@ const fetchChatDocumentsClient = async ({
   return data;
 };
 
+const fetchChatCapabilitiesClient = async ({
+  signal,
+}: QueryFunctionContext<ChatCapabilitiesQueryKey>): Promise<ChatCapabilitiesResponse> => {
+  const { data } = await axios.get<ChatCapabilitiesResponse>("/api/chat/capabilities", {
+    signal,
+  });
+  return data;
+};
+
 type ChatWorkspaceProps = {
   initialData: ConversationsResponse;
   initialDocuments: DocumentsResponse;
+  initialCapabilities: ChatCapabilitiesResponse;
   initialDocumentId: string | null;
   initialPrompt: string | null;
 };
@@ -115,6 +127,7 @@ function parseInputGuardrailError(message: string): GuardrailNotice | null {
 const ChatWorkspace = ({
   initialData,
   initialDocuments,
+  initialCapabilities,
   initialDocumentId,
   initialPrompt,
 }: ChatWorkspaceProps) => {
@@ -134,6 +147,7 @@ const ChatWorkspace = ({
   const [selectedDocumentId, setSelectedDocumentId] = useState<string>(
     initialDocReady && initialDocumentId ? initialDocumentId : "all",
   );
+  const [searchMode, setSearchMode] = useState<SearchMode>("docs");
   const [localMessages, setLocalMessages] = useState<ChatMessageItem[]>([]);
   const [prefill, setPrefill] = useState<string | null>(
     initialPrompt ? initialPrompt.trim() : null,
@@ -146,6 +160,7 @@ const ChatWorkspace = ({
   const [guardrailNotice, setGuardrailNotice] = useState<GuardrailNotice | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const isNearBottomRef = useRef(true);
   const forceScrollRef = useRef(false);
@@ -180,6 +195,24 @@ const ChatWorkspace = ({
       window.history.replaceState(null, "", "/chat");
     }
   }, [hasInitialAction]);
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (typeof window !== "undefined" && window.innerWidth >= 1280) {
+          setDesktopHistoryOpen(true);
+        } else {
+          setMobileHistoryOpen(true);
+        }
+        window.requestAnimationFrame(() => {
+          searchInputRef.current?.focus();
+        });
+      }
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, []);
 
   const isInitialQuery = !debouncedSearch;
 
@@ -229,9 +262,29 @@ const ChatWorkspace = ({
     }
   }, [isDocsError, docsError]);
 
+  const { data: capabilitiesData } = useQuery<
+    ChatCapabilitiesResponse,
+    Error,
+    ChatCapabilitiesResponse,
+    ChatCapabilitiesQueryKey
+  >({
+    queryKey: ["chat-capabilities"],
+    queryFn: fetchChatCapabilitiesClient,
+    initialData: initialCapabilities,
+    retry: 0,
+    staleTime: 60_000,
+  });
+
+  const webSearchAvailable = Boolean(capabilitiesData?.web_search_available);
+
   const readyDocuments = useMemo(
     () => (docsData?.documents ?? []).filter((doc) => doc.status === "ready"),
     [docsData],
+  );
+
+  const selectedDocumentTitle = useMemo(
+    () => readyDocuments.find((doc) => doc.id === selectedDocumentId)?.title ?? null,
+    [readyDocuments, selectedDocumentId],
   );
 
   useEffect(() => {
@@ -322,8 +375,13 @@ const ChatWorkspace = ({
     setLocalMessages([]);
   };
 
-  const handleSend = async (question: string) => {
+  const handleSend = async (question: string, modeOverride?: SearchMode) => {
     if (isStreaming) return;
+
+    const effectiveMode = modeOverride ?? searchMode;
+    if (modeOverride) {
+      setSearchMode(modeOverride);
+    }
 
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -352,7 +410,11 @@ const ChatWorkspace = ({
         {
           question,
           conversation_id: activeId ?? undefined,
-          document_id: selectedDocumentId !== "all" ? selectedDocumentId : undefined,
+          document_id:
+            effectiveMode !== "web" && selectedDocumentId !== "all"
+              ? selectedDocumentId
+              : undefined,
+          search_mode: effectiveMode,
         },
         {
           onStatus: (statusEvent) => {
@@ -469,6 +531,7 @@ const ChatWorkspace = ({
             activeId={activeId}
             search={search}
             isLoading={isConvsLoading}
+            searchInputRef={searchInputRef}
             onSearchChange={setSearch}
             onSelect={handleSelectConversation}
             onNewChat={handleNewChat}
@@ -498,6 +561,7 @@ const ChatWorkspace = ({
               activeId={activeId}
               search={search}
               isLoading={isConvsLoading}
+              searchInputRef={searchInputRef}
               onSearchChange={setSearch}
               onSelect={(id) => {
                 handleSelectConversation(id);
@@ -568,7 +632,17 @@ const ChatWorkspace = ({
             )}
           </div>
 
-          {readyDocuments.length === 0 ? (
+          {searchMode === "web" ? (
+            <div className="flex items-center justify-end gap-2">
+              <Badge
+                variant="outline"
+                className="gap-1.5 border-sky-500/30 bg-sky-500/10 text-[11px] font-medium text-sky-700 dark:text-sky-300"
+              >
+                <Globe className="h-3 w-3" />
+                Live Web Scope &middot; Tavily
+              </Badge>
+            </div>
+          ) : readyDocuments.length === 0 ? (
             <div className="flex items-center justify-between gap-2 sm:justify-end">
               <Badge variant="warning" className="text-[11px]">
                 0 indexed docs
@@ -630,7 +704,10 @@ const ChatWorkspace = ({
             conversationId={activeId}
             isLoading={Boolean(activeId) && isMessagesLoading && localMessages.length === 0}
             isSending={isStreaming}
+            searchMode={searchMode}
+            webSearchAvailable={webSearchAvailable}
             onSuggestionClick={(prompt) => setPrefill(prompt)}
+            onSearchWebFallback={(question) => void handleSend(question, "web")}
           />
         </div>
 
@@ -685,9 +762,13 @@ const ChatWorkspace = ({
 
         <ChatComposer
           isSending={isStreaming}
+          searchMode={searchMode}
+          webSearchAvailable={webSearchAvailable}
+          selectedDocumentTitle={selectedDocumentTitle}
           prefillQuestion={prefill}
+          onSearchModeChange={setSearchMode}
           onPrefillConsumed={() => setPrefill(null)}
-          onSend={handleSend}
+          onSend={(question) => void handleSend(question)}
           onStop={handleStop}
         />
       </div>

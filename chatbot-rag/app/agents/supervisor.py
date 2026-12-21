@@ -18,7 +18,16 @@ from app.memory import last_grounded_turn
 
 log = logging.getLogger(__name__)
 
-AgentName = Literal['rag_qa', 'summary_agent', 'email_agent', 'export_agent', 'delete_agent', 'policy_agent']
+AgentName = Literal[
+    'rag_qa',
+    'summary_agent',
+    'web_search_agent',
+    'hybrid_search_agent',
+    'email_agent',
+    'export_agent',
+    'delete_agent',
+    'policy_agent',
+]
 
 AGENT_TO_TRIGGER: dict[str, str] = {
     'email_agent': 'external_send',
@@ -246,6 +255,7 @@ def route_request(
     explicit_document_id: uuid.UUID | str | None = None,
     hitl_enabled: bool = True,
     history: list[dict] | None = None,
+    search_mode: Literal['docs', 'web', 'hybrid'] = 'docs',
 ) -> RouteDecision:
     """Route a chat request using deterministic policy gates + LLM Supervisor."""
     ready_docs = list_ready_documents(principal.tenant, principal.subject)
@@ -279,8 +289,14 @@ def route_request(
             routed_by='deterministic_policy',
         )
 
-    # Fast-path 2: plain Q&A or Summary with no email address, email/share cue, or HITL trigger.
+    # Fast-path 2: plain Q&A, Summary, Web, or Hybrid search with no email/share cue or HITL trigger.
     if det_trigger is None and not has_email and not has_email_cue:
+        if search_mode == 'web':
+            return RouteDecision(
+                agent='web_search_agent',
+                requires_approval=False,
+                routed_by='fast_path',
+            )
         doc = resolve_document_for_user(
             principal.tenant,
             principal.subject,
@@ -288,6 +304,14 @@ def route_request(
             explicit_document_id=explicit_document_id,
             ready_docs=ready_docs,
         )
+        if search_mode == 'hybrid':
+            return RouteDecision(
+                agent='hybrid_search_agent',
+                requires_approval=False,
+                document_id=doc['id'] if doc else None,
+                document_title=doc['title'] if doc else None,
+                routed_by='fast_path',
+            )
         is_summary = bool(_SUMMARY_INTENT_RE.search(question or ''))
         return RouteDecision(
             agent='summary_agent' if is_summary else 'rag_qa',
@@ -406,6 +430,16 @@ def route_request(
         else:
             subject_hint = 'Shared Response from Riz AI' if use_prior_answer else 'Document Summary from Riz AI'
 
+    # Honor active web/hybrid search mode for informational queries classified by the supervisor.
+    if agent in ('rag_qa', 'summary_agent') and search_mode in ('web', 'hybrid'):
+        agent = 'web_search_agent' if search_mode == 'web' else 'hybrid_search_agent'
+
+    missing_requested = (
+        None
+        if search_mode in ('web', 'hybrid') and agent in ('web_search_agent', 'hybrid_search_agent')
+        else (mentioned_file if mentioned_file and not doc and not explicit_document_id else None)
+    )
+
     return RouteDecision(
         agent=agent,
         requires_approval=requires_approval,
@@ -413,9 +447,7 @@ def route_request(
         recipient_email=recipient_email,
         document_id=doc['id'] if doc else None,
         document_title=doc_title,
-        missing_requested_filename=(
-            mentioned_file if mentioned_file and not doc and not explicit_document_id else None
-        ),
+        missing_requested_filename=missing_requested,
         content_query=content_query,
         subject_hint=subject_hint,
         use_prior_answer=use_prior_answer,

@@ -1,8 +1,20 @@
+type SearchMode = "docs" | "web" | "hybrid";
+
+type ChatCapabilitiesResponse = {
+  web_search_available: boolean;
+  web_search_enabled: boolean;
+  default_search_mode: SearchMode;
+  modes: SearchMode[];
+};
+
 type ChatSource = {
   index: number;
+  source_type?: "document" | "web";
   document_id: string;
   title: string;
-  page: number;
+  url?: string | null;
+  domain?: string | null;
+  page: number | null;
   excerpt: string;
   score: number | null;
   retrieval_mode?: "semantic" | "sequential" | string;
@@ -46,6 +58,7 @@ type StreamChatPayload = {
   question: string;
   conversation_id?: string;
   document_id?: string;
+  search_mode?: SearchMode;
 };
 
 type StreamStatusEvent = {

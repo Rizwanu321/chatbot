@@ -12,6 +12,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   email_sent: "Email Sent",
   email_test_sent: "Test Email Sent",
   email_test_failed: "Test Email Failed",
+  web_search_executed: "Web Search Executed",
   guardrail_input_blocked: "Input Guardrail Blocked",
   guardrail_output_blocked: "Output Guardrail Blocked",
   login_success: "User Signed In",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { type RefObject, useMemo, useState } from "react";
 
 import {
   MessageSquare,
@@ -32,6 +32,7 @@ type ConversationSidebarProps = {
   isLoading: boolean;
   variant?: "panel" | "drawer";
   totalCount?: number;
+  searchInputRef?: RefObject<HTMLInputElement | null>;
   onClose?: () => void;
   onSearchChange: (value: string) => void;
   onSelect: (id: string) => void;
@@ -92,6 +93,7 @@ const ConversationSidebar = ({
   isLoading,
   variant = "panel",
   totalCount,
+  searchInputRef,
   onClose,
   onSearchChange,
   onSelect,
@@ -151,6 +153,7 @@ const ConversationSidebar = ({
         </Button>
 
         <Input
+          ref={searchInputRef}
           startContent={<Search className="h-4 w-4" />}
           endContent={
             search ? (
@@ -162,11 +165,15 @@ const ConversationSidebar = ({
               >
                 <X className="h-3.5 w-3.5" />
               </button>
-            ) : undefined
+            ) : (
+              <kbd className="hidden rounded border border-border/80 bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground xl:inline-flex">
+                ⌘K
+              </kbd>
+            )
           }
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search conversations..."
+          placeholder="Search chats & messages..."
           className="h-10 text-base sm:text-sm xl:h-9 xl:text-xs"
         />
       </div>
@@ -220,6 +227,11 @@ const ConversationSidebar = ({
                       <p className="truncate text-sm font-medium xl:text-xs">
                         {conv.title}
                       </p>
+                      {search.trim() && conv.matched_excerpt && (
+                        <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground/90">
+                          {conv.matched_excerpt}
+                        </p>
+                      )}
                       <p className="mt-0.5 text-[11px] text-muted-foreground xl:text-[10px]">
                         {formatRelativeDate(conv.updated_at)}
                       </p>

@@ -222,6 +222,7 @@ def gather_chunks(s: SummaryState) -> dict:
     sources = [
         {
             'index': i + 1,
+            'source_type': 'document',
             'document_id': h['metadata'].get('document_id', ''),
             'title': h['metadata'].get('title', ''),
             'page': h['metadata'].get('page', 1),

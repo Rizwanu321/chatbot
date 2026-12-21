@@ -67,10 +67,20 @@ def _parse_email_draft(raw: str, fallback_subject: str) -> tuple[str, str]:
     return fallback_subject, cleaned
 
 
+def _is_web_source(src: dict) -> bool:
+    return src.get('source_type') == 'web' or (not src.get('document_id') and bool(src.get('url')))
+
+
 def _verify_live_sources(principal, raw_sources: list[dict]) -> tuple[list[dict], bool]:
-    """Re-verify prior source documents against live ready docs owned by the principal."""
+    """Re-verify prior document sources against live ready docs while preserving web sources."""
+    sources_list = list(raw_sources or [])
+    if not sources_list:
+        return [], True
+
     valid_doc_ids: list[uuid.UUID] = []
-    for src in raw_sources or []:
+    for src in sources_list:
+        if _is_web_source(src):
+            continue
         raw_id = src.get('document_id')
         if raw_id:
             try:
@@ -78,29 +88,34 @@ def _verify_live_sources(principal, raw_sources: list[dict]) -> tuple[list[dict]
             except ValueError:
                 pass
 
-    if not valid_doc_ids:
-        return list(raw_sources or []), True
-
-    with connection() as conn:
-        rows = conn.execute(
-            """SELECT id::text AS id, title FROM documents
-               WHERE tenant_id=%s AND owner_sub=%s AND status='ready' AND id = ANY(%s)""",
-            (principal.tenant, principal.subject, valid_doc_ids),
-        ).fetchall()
-    live_titles = {r['id']: r['title'] for r in rows}
+    live_titles: dict[str, str] = {}
+    if valid_doc_ids:
+        with connection() as conn:
+            rows = conn.execute(
+                """SELECT id::text AS id, title FROM documents
+                   WHERE tenant_id=%s AND owner_sub=%s AND status='ready' AND id = ANY(%s)""",
+                (principal.tenant, principal.subject, valid_doc_ids),
+            ).fetchall()
+        live_titles = {r['id']: r['title'] for r in rows}
 
     verified: list[dict] = []
-    for src in raw_sources or []:
+    for src in sources_list:
+        if _is_web_source(src):
+            verified.append({
+                **src,
+                'index': len(verified) + 1,
+                'source_type': 'web',
+            })
+            continue
         doc_id = str(src.get('document_id') or '')
         if doc_id and doc_id in live_titles:
             verified.append({
                 **src,
                 'index': len(verified) + 1,
+                'source_type': 'document',
                 'title': live_titles[doc_id],
             })
-    if not verified:
-        return [], False
-    return verified, True
+    return verified, bool(verified)
 
 
 @trace('email_retrieve')
@@ -115,12 +130,19 @@ def retrieve_email_evidence(s: EmailDraftState) -> dict:
             return {'passages': [], 'sources': []}
         passages = [
             {
-                'id': f"prior:{src.get('document_id', '')}:{i}",
+                'id': (
+                    f"prior:web:{src.get('url', '')}:{i}"
+                    if _is_web_source(src)
+                    else f"prior:{src.get('document_id', '')}:{i}"
+                ),
                 'score': src.get('score'),
                 'metadata': {
+                    'source_type': 'web' if _is_web_source(src) else 'document',
                     'document_id': src.get('document_id', ''),
-                    'title': src.get('title', 'Document'),
-                    'page': src.get('page', 1),
+                    'title': src.get('title', 'Web Source' if _is_web_source(src) else 'Document'),
+                    'url': src.get('url'),
+                    'domain': src.get('domain'),
+                    'page': src.get('page'),
                     'text': src.get('excerpt', ''),
                 },
             }
@@ -224,6 +246,7 @@ def retrieve_email_evidence(s: EmailDraftState) -> dict:
     sources = [
         {
             'index': i + 1,
+            'source_type': 'document',
             'document_id': h['metadata'].get('document_id', ''),
             'title': h['metadata'].get('title', ''),
             'page': h['metadata'].get('page', 1),
@@ -391,8 +414,12 @@ def draft_email_node(s: EmailDraftState) -> dict:
         source_labels: list[str] = []
         for src in s.get('sources') or []:
             title = str(src.get('title') or '').strip()
-            page = src.get('page')
-            label = f"{title} (p. {page})" if title and page else title
+            if _is_web_source(src):
+                domain = str(src.get('domain') or '').strip()
+                label = f'{title} ({domain})' if title and domain else (title or domain)
+            else:
+                page = src.get('page')
+                label = f'{title} (p. {page})' if title and page else title
             if label and label not in source_labels:
                 source_labels.append(label)
         sources_text = ', '.join(source_labels) or 'Uploaded document(s)'

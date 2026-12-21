@@ -1,0 +1,492 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1180" viewBox="0 0 1920 1180" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <!-- Subtle canvas dot grid -->
+    <pattern id="bgGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1" fill="#CBD5E1" opacity="0.55"/>
+    </pattern>
+
+    <!-- Gradients -->
+    <linearGradient id="headerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#312E81"/>
+    </linearGradient>
+    <linearGradient id="llmHubGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="55%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="violetGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="slateGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+
+    <!-- Soft shadows -->
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.06"/>
+    </filter>
+    <filter id="headerShadow" x="-2%" y="-8%" width="104%" height="124%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#0F172A" flood-opacity="0.16"/>
+    </filter>
+    <filter id="glowShadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="4" stdDeviation="10" flood-color="#4F46E5" flood-opacity="0.24"/>
+    </filter>
+
+    <!-- Arrow markers -->
+    <marker id="arrowViolet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#6D28D9"/>
+    </marker>
+    <marker id="arrowIndigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#4F46E5"/>
+    </marker>
+    <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#059669"/>
+    </marker>
+    <marker id="arrowSky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#0284C7"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrowSlate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#64748B"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1920" height="1180" fill="#F8FAFC"/>
+  <rect width="1920" height="1180" fill="url(#bgGrid)"/>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- TOP HEADER BANNER (y=20..96)                                           -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <rect x="36" y="20" width="1848" height="76" rx="14" fill="url(#headerGrad)" filter="url(#headerShadow)"/>
+  <rect x="56" y="34" width="48" height="48" rx="12" fill="url(#violetGrad)" stroke="#C4B5FD" stroke-opacity="0.5"/>
+  <text x="80" y="64" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="800">AI</text>
+  <text x="120" y="54" fill="#FFFFFF" font-size="23.5" font-weight="750" letter-spacing="-0.3">Riz AI — LLM Usage &amp; Multi-Agent Routing Architecture</text>
+  <text x="120" y="77" fill="#C7D2FE" font-size="12.8" font-weight="500">Where Groq LLM (openai/gpt-oss-20b) Is Invoked vs. Deterministic Zero-LLM Stages Across All 8 Agents</text>
+
+  <!-- Header Legend Pills -->
+  <g transform="translate(1152, 40)">
+    <rect x="0" y="0" width="194" height="36" rx="8" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.2"/>
+    <circle cx="18" cy="18" r="6" fill="#A78BFA"/>
+    <text x="31" y="22.5" fill="#EDE9FE" font-size="11.2" font-weight="600">LLM Call (gpt-oss-20b)</text>
+
+    <rect x="204" y="0" width="168" height="36" rx="8" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.2"/>
+    <circle cx="222" cy="18" r="6" fill="#34D399"/>
+    <text x="235" y="22.5" fill="#D1FAE5" font-size="11.2" font-weight="600">0 LLM Calls (Code/SQL)</text>
+
+    <rect x="382" y="0" width="166" height="36" rx="8" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.2"/>
+    <circle cx="400" cy="18" r="6" fill="#38BDF8"/>
+    <text x="413" y="22.5" fill="#E0F2FE" font-size="11.2" font-weight="600">Retrieval (Not LLM)</text>
+
+    <rect x="558" y="0" width="154" height="36" rx="8" fill="#FFFFFF" fill-opacity="0.1" stroke="#FFFFFF" stroke-opacity="0.2"/>
+    <circle cx="576" cy="18" r="6" fill="#FBBF24"/>
+    <text x="589" y="22.5" fill="#FEF3C7" font-size="11.2" font-weight="600">HITL Admin Gate</text>
+  </g>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- LEFT COLUMN: REQUEST -> INPUT GUARDRAIL -> SUPERVISOR (x=36..366)      -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+
+  <!-- Box 1: Incoming Request -->
+  <rect x="36" y="120" width="330" height="148" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6" filter="url(#cardShadow)"/>
+  <rect x="36" y="120" width="330" height="40" rx="14" fill="url(#slateGrad)"/>
+  <rect x="36" y="148" width="330" height="12" fill="url(#slateGrad)"/>
+  <text x="54" y="145" fill="#FFFFFF" font-size="13" font-weight="700">1. User Prompt &amp; Search Mode</text>
+  <g font-size="11.5" fill="#334155">
+    <text x="54" y="182" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8" font-weight="700" fill="#0F172A">POST /api/chat/stream</text>
+    <text x="54" y="200" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.3" fill="#64748B">or POST /api/chat (sync)</text>
+    <rect x="54" y="214" width="84" height="24" rx="12" fill="#EEF2FF" stroke="#C7D2FE"/>
+    <text x="96" y="230" text-anchor="middle" fill="#4338CA" font-size="10.5" font-weight="700">docs</text>
+    <rect x="148" y="214" width="84" height="24" rx="12" fill="#E0F2FE" stroke="#7DD3FC"/>
+    <text x="190" y="230" text-anchor="middle" fill="#0369A1" font-size="10.5" font-weight="700">web</text>
+    <rect x="242" y="214" width="104" height="24" rx="12" fill="#ECFDF5" stroke="#6EE7B7"/>
+    <text x="294" y="230" text-anchor="middle" fill="#047857" font-size="10.5" font-weight="700">hybrid</text>
+    <text x="54" y="256" font-size="10.3" fill="#64748B">Payload: question, document_id, conv_id</text>
+  </g>
+
+  <!-- Vertical arrow 1 -> 2 -->
+  <line x1="201" y1="268" x2="201" y2="294" stroke="#64748B" stroke-width="2" marker-end="url(#arrowSlate)"/>
+
+  <!-- Box 2: Input Security Guardrail -->
+  <rect x="36" y="296" width="330" height="156" rx="14" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.8" filter="url(#cardShadow)"/>
+  <rect x="36" y="296" width="330" height="40" rx="14" fill="url(#emeraldGrad)"/>
+  <rect x="36" y="324" width="330" height="12" fill="url(#emeraldGrad)"/>
+  <text x="54" y="321" fill="#FFFFFF" font-size="13" font-weight="700">2. Input Security Guardrail</text>
+  <rect x="54" y="348" width="166" height="22" rx="11" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="137" y="363" text-anchor="middle" fill="#065F46" font-size="10" font-weight="800">0 LLM CALLS  •  REGEX</text>
+  <text x="230" y="363" fill="#059669" font-size="10" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">guardrails.py</text>
+  <g font-size="11.2" fill="#334155">
+    <text x="54" y="391">• Blocks <tspan font-weight="600">prompt_extraction</tspan></text>
+    <text x="54" y="412">• Blocks <tspan font-weight="600">prompt_injection</tspan> &amp; <tspan font-weight="600">secret_request</tspan></text>
+    <text x="54" y="434" fill="#B91C1C" font-weight="600">→ If blocked: stops here (0 tokens used)</text>
+  </g>
+
+  <!-- Vertical arrow 2 -> 3 -->
+  <line x1="201" y1="452" x2="201" y2="478" stroke="#64748B" stroke-width="2" marker-end="url(#arrowSlate)"/>
+
+  <!-- Box 3: Hybrid Supervisor Router -->
+  <rect x="36" y="480" width="330" height="536" rx="14" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="2" filter="url(#cardShadow)"/>
+  <rect x="36" y="480" width="330" height="44" rx="14" fill="url(#violetGrad)"/>
+  <rect x="36" y="510" width="330" height="14" fill="url(#violetGrad)"/>
+  <text x="54" y="507" fill="#FFFFFF" font-size="13.2" font-weight="750">3. Hybrid Supervisor Router</text>
+  <text x="256" y="506" fill="#DDD6FE" font-size="10" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">supervisor.py</text>
+
+  <!-- Branch A: Fast-Path Informational (0 LLM) -->
+  <rect x="52" y="540" width="298" height="122" rx="10" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.4"/>
+  <rect x="64" y="550" width="150" height="20" rx="10" fill="#059669"/>
+  <text x="139" y="564" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="800">PATH A • 0 LLM CALLS</text>
+  <text x="64" y="588" fill="#064E3B" font-size="12" font-weight="700">Fast-Path Informational</text>
+  <text x="64" y="608" fill="#334155" font-size="10.8">• No email/share cue &amp; no HITL trigger</text>
+  <text x="64" y="627" fill="#334155" font-size="10.8">• Routes by <tspan font-weight="700">search_mode</tspan> + summary regex</text>
+  <text x="64" y="646" fill="#047857" font-size="10.5" font-weight="600">→ rag_qa | summary | web | hybrid (&lt;1 ms)</text>
+
+  <!-- Branch B: LLM Intent Classifier (1 LLM Call) -->
+  <rect x="52" y="678" width="298" height="172" rx="10" fill="#F5F3FF" stroke="#8B5CF6" stroke-width="1.8"/>
+  <rect x="64" y="688" width="176" height="20" rx="10" fill="#6D28D9"/>
+  <text x="152" y="702" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="800">PATH B • 1 LLM CALL (JSON)</text>
+  <text x="64" y="727" fill="#4C1D95" font-size="12" font-weight="750">LLM Supervisor Classifier</text>
+  <text x="64" y="745" fill="#6D28D9" font-size="10" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">_llm_supervisor_classify()</text>
+  <text x="64" y="766" fill="#334155" font-size="10.7">• ONLY on email/share cues:</text>
+  <text x="72" y="783" fill="#4C1D95" font-size="10.3" font-weight="600">send, email, mail, forward, share, @</text>
+  <text x="64" y="803" fill="#334155" font-size="10.7">• Model: <tspan font-weight="700">gpt-oss-20b</tspan> • temp=0.0 • 600 tok</text>
+  <text x="64" y="821" fill="#334155" font-size="10.4">• Output: agent, recipient, doc, query</text>
+  <text x="64" y="838" fill="#5B21B6" font-size="10.2" font-weight="600">→ Blocks LLM-hallucinated email addrs</text>
+
+  <!-- Branch C: Deterministic HITL Policy Gate (0 LLM) -->
+  <rect x="52" y="866" width="298" height="134" rx="10" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.4"/>
+  <rect x="64" y="876" width="150" height="20" rx="10" fill="#D97706"/>
+  <text x="139" y="890" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="800">PATH C • 0 LLM CALLS</text>
+  <text x="64" y="914" fill="#78350F" font-size="12" font-weight="700">Deterministic HITL Gate</text>
+  <text x="64" y="932" fill="#B45309" font-size="10" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">classify_approval_action()</text>
+  <text x="64" y="953" fill="#334155" font-size="10.8">• Highest priority safety override</text>
+  <text x="64" y="972" fill="#334155" font-size="10.8">• Triggers: delete / export / policy</text>
+  <text x="64" y="990" fill="#B45309" font-size="10.5" font-weight="600">→ Skips LLM, pauses in approvals queue</text>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- CENTER COLUMN: ALL 8 AGENTS (x=436..1356, w=920)                       -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+
+  <!-- Top Container: 5 LLM-Powered Agents -->
+  <rect x="436" y="120" width="920" height="716" rx="16" fill="#F5F3FF" stroke="#8B5CF6" stroke-width="2" filter="url(#cardShadow)"/>
+  <rect x="436" y="120" width="920" height="44" rx="16" fill="url(#violetGrad)"/>
+  <rect x="436" y="150" width="920" height="14" fill="url(#violetGrad)"/>
+  <text x="458" y="147" fill="#FFFFFF" font-size="14" font-weight="750">5 LLM-POWERED AGENTS (LangGraph Execution)</text>
+  <rect x="932" y="131" width="404" height="22" rx="11" fill="#FFFFFF" fill-opacity="0.18"/>
+  <text x="1134" y="146" text-anchor="middle" fill="#FFFFFF" font-size="10.2" font-weight="700">1 LLM CALL IF EVIDENCE EXISTS  •  0 CALLS ON NO_EVIDENCE</text>
+
+  <!-- Row 1, Card A1: rag_qa -->
+  <rect x="456" y="180" width="282" height="296" rx="12" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1.6"/>
+  <rect x="456" y="180" width="282" height="36" rx="12" fill="#4F46E5"/>
+  <rect x="456" y="204" width="282" height="12" fill="#4F46E5"/>
+  <text x="472" y="203" fill="#FFFFFF" font-size="13" font-weight="750">rag_qa — RAG Q&amp;A</text>
+  <rect x="472" y="228" width="144" height="20" rx="10" fill="#EEF2FF" stroke="#A5B4FC"/>
+  <text x="544" y="242" text-anchor="middle" fill="#4338CA" font-size="9.5" font-weight="800">1 LLM CALL • STREAM</text>
+  <text x="472" y="266" fill="#6366F1" font-size="10.2" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">app/graph.py</text>
+  <g font-size="11" fill="#334155">
+    <text x="472" y="290"><tspan font-weight="700" fill="#0F172A">Trigger:</tspan> Docs mode Q&amp;A</text>
+    <text x="472" y="311"><tspan font-weight="700" fill="#0F172A">Route:</tspan> Fast-Path (0 LLM)</text>
+    <text x="472" y="336" font-weight="700" fill="#0284C7">Context (Non-LLM):</text>
+    <text x="472" y="354">• Pinecone ACL search</text>
+    <text x="472" y="372">• E5 embed() (not Groq)</text>
+    <text x="472" y="397" font-weight="700" fill="#4F46E5">LLM Call Params:</text>
+    <text x="472" y="415">• temp=0.1 • max_tok=1500</text>
+    <text x="472" y="433">• Evidence cap: &lt;=7K chars</text>
+    <text x="472" y="456" font-weight="600" fill="#4338CA">→ Answer + [1] page cites</text>
+  </g>
+
+  <!-- Row 1, Card A2: summary_agent -->
+  <rect x="755" y="180" width="282" height="296" rx="12" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.6"/>
+  <rect x="755" y="180" width="282" height="36" rx="12" fill="#7C3AED"/>
+  <rect x="755" y="204" width="282" height="12" fill="#7C3AED"/>
+  <text x="771" y="203" fill="#FFFFFF" font-size="13" font-weight="750">summary_agent — Summary</text>
+  <rect x="771" y="228" width="144" height="20" rx="10" fill="#F5F3FF" stroke="#C4B5FD"/>
+  <text x="843" y="242" text-anchor="middle" fill="#6D28D9" font-size="9.5" font-weight="800">1 LLM CALL • STREAM</text>
+  <text x="771" y="266" fill="#7C3AED" font-size="10.2" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">agents/summary_agent.py</text>
+  <g font-size="11" fill="#334155">
+    <text x="771" y="290"><tspan font-weight="700" fill="#0F172A">Trigger:</tspan> Summarize / TL;DR</text>
+    <text x="771" y="311"><tspan font-weight="700" fill="#0F172A">Route:</tspan> Fast-Path (0 LLM)</text>
+    <text x="771" y="336" font-weight="700" fill="#0284C7">Context (Non-LLM):</text>
+    <text x="771" y="354">• Ordered Pinecone chunks</text>
+    <text x="771" y="372">• Single, topic, or ≤6 docs</text>
+    <text x="771" y="397" font-weight="700" fill="#7C3AED">LLM Call Params:</text>
+    <text x="771" y="415">• temp=0.1 • max_tok=2400</text>
+    <text x="771" y="433">• Evidence cap: &lt;=12K chars</text>
+    <text x="771" y="456" font-weight="600" fill="#6D28D9">→ Overview &amp; Key Takeaways</text>
+  </g>
+
+  <!-- Row 1, Card A3: web_search_agent -->
+  <rect x="1054" y="180" width="282" height="296" rx="12" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="1.8"/>
+  <rect x="1054" y="180" width="282" height="36" rx="12" fill="#0284C7"/>
+  <rect x="1054" y="204" width="282" height="12" fill="#0284C7"/>
+  <text x="1070" y="203" fill="#FFFFFF" font-size="13" font-weight="750">web_search_agent — Web</text>
+  <rect x="1070" y="228" width="144" height="20" rx="10" fill="#E0F2FE" stroke="#7DD3FC"/>
+  <text x="1142" y="242" text-anchor="middle" fill="#0369A1" font-size="9.5" font-weight="800">1 LLM CALL • STREAM</text>
+  <text x="1070" y="266" fill="#0284C7" font-size="10.2" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">agents/web_search_agent.py</text>
+  <g font-size="11" fill="#334155">
+    <text x="1070" y="290"><tspan font-weight="700" fill="#0F172A">Trigger:</tspan> Web mode toggle</text>
+    <text x="1070" y="311"><tspan font-weight="700" fill="#0F172A">Route:</tspan> Fast-Path (0 LLM)</text>
+    <text x="1070" y="336" font-weight="700" fill="#0284C7">Context (Non-LLM):</text>
+    <text x="1070" y="354">• Tavily POST /search (5)</text>
+    <text x="1070" y="372">• Scrubbed ≤380c • 30/hr</text>
+    <text x="1070" y="397" font-weight="700" fill="#0284C7">LLM Call Params:</text>
+    <text x="1070" y="415">• temp=0.1 • max_tok=1500</text>
+    <text x="1070" y="433">• Evidence cap: &lt;=7K chars</text>
+    <text x="1070" y="456" font-weight="600" fill="#0369A1">→ Answer + [1] web domains</text>
+  </g>
+
+  <!-- Row 2, Card A4: hybrid_search_agent -->
+  <rect x="456" y="496" width="432" height="320" rx="12" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.8"/>
+  <rect x="456" y="496" width="432" height="38" rx="12" fill="#059669"/>
+  <rect x="456" y="522" width="432" height="12" fill="#059669"/>
+  <text x="474" y="520" fill="#FFFFFF" font-size="13.2" font-weight="750">hybrid_search_agent — Docs + Live Web</text>
+  <rect x="474" y="546" width="150" height="20" rx="10" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="549" y="560" text-anchor="middle" fill="#047857" font-size="9.5" font-weight="800">1 LLM CALL • STREAM</text>
+  <text x="636" y="560" fill="#059669" font-size="10.2" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">agents/web_search_agent.py</text>
+  <g font-size="11.2" fill="#334155">
+    <text x="474" y="588"><tspan font-weight="700" fill="#0F172A">Trigger:</tspan> Hybrid mode toggle (Fast-Path routing = 0 LLM calls)</text>
+    <text x="474" y="614" font-weight="700" fill="#0284C7">Dual Retrieval Context (Non-LLM):</text>
+    <rect x="474" y="624" width="192" height="44" rx="7" fill="#EEF2FF" stroke="#C7D2FE"/>
+    <text x="570" y="643" text-anchor="middle" fill="#3730A3" font-size="10.5" font-weight="700">Top 4 Pinecone Chunks</text>
+    <text x="570" y="659" text-anchor="middle" fill="#4F46E5" font-size="9.5">[UPLOADED DOCUMENT]</text>
+    <rect x="678" y="624" width="192" height="44" rx="7" fill="#E0F2FE" stroke="#7DD3FC"/>
+    <text x="774" y="643" text-anchor="middle" fill="#0369A1" font-size="10.5" font-weight="700">Top 4 Tavily Snippets</text>
+    <text x="774" y="659" text-anchor="middle" fill="#0284C7" font-size="9.5">[WEB SOURCE]</text>
+
+    <text x="474" y="695" font-weight="700" fill="#059669">LLM Call Params:</text>
+    <text x="474" y="715">• Single Groq SSE call: <tspan font-weight="600">temp=0.1 • max_tokens=1500 • ≤7K chars</tspan></text>
+    <text x="474" y="736">• Prioritizes private docs over public web for workspace facts</text>
+    <text x="474" y="757">• Sequential citations <tspan font-weight="700">[1..N]</tspan> mixing doc pages &amp; web domains</text>
+    <text x="474" y="782" fill="#047857" font-weight="600">→ Graceful fallback: answers from docs if Tavily unconfigured</text>
+    <text x="474" y="801" fill="#64748B" font-size="10.4">Total turn cost: 1 LLM call (0 calls if both sources empty)</text>
+  </g>
+
+  <!-- Row 2, Card A5: email_agent -->
+  <rect x="904" y="496" width="432" height="320" rx="12" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.8"/>
+  <rect x="904" y="496" width="432" height="38" rx="12" fill="#D97706"/>
+  <rect x="904" y="522" width="432" height="12" fill="#D97706"/>
+  <text x="922" y="520" fill="#FFFFFF" font-size="13.2" font-weight="750">email_agent — HITL Email Drafting</text>
+  <rect x="922" y="546" width="168" height="20" rx="10" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="1006" y="560" text-anchor="middle" fill="#B45309" font-size="9.5" font-weight="800">1 LLM CALL • JSON DRAFT</text>
+  <text x="1100" y="560" fill="#B45309" font-size="10.2" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">agents/email_agent.py</text>
+  <g font-size="11.2" fill="#334155">
+    <text x="922" y="588"><tspan font-weight="700" fill="#0F172A">Trigger:</tspan> Send/email/forward command (+1 Supervisor LLM call)</text>
+    <text x="922" y="614" font-weight="700" fill="#0284C7">Context (Non-LLM):</text>
+    <rect x="922" y="624" width="192" height="44" rx="7" fill="#FFFBEB" stroke="#FDE68A"/>
+    <text x="1018" y="643" text-anchor="middle" fill="#92400E" font-size="10.5" font-weight="700">Prior Grounded Turn</text>
+    <text x="1018" y="659" text-anchor="middle" fill="#B45309" font-size="9.5">Doc + Web sources kept</text>
+    <rect x="1126" y="624" width="192" height="44" rx="7" fill="#EEF2FF" stroke="#C7D2FE"/>
+    <text x="1222" y="643" text-anchor="middle" fill="#3730A3" font-size="10.5" font-weight="700">OR Fresh Pinecone</text>
+    <text x="1222" y="659" text-anchor="middle" fill="#4F46E5" font-size="9.5">Owner-scoped chunks</text>
+
+    <text x="922" y="695" font-weight="700" fill="#B45309">LLM Call Params:</text>
+    <text x="922" y="715">• Non-streaming JSON: <tspan font-weight="600">temp=0.1 • max_tokens=1500</tspan></text>
+    <text x="922" y="736">• Produces clean plain-text <tspan font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.3">{"subject", "body"}</tspan></text>
+    <text x="922" y="757">• Queues draft in <tspan font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.3">approvals</tspan> (rate limit: 5/hr)</text>
+    <text x="922" y="782" fill="#047857" font-weight="600">→ Admin Approve &amp; Send (SMTP/SES/Resend) = 0 LLM calls</text>
+    <text x="922" y="801" fill="#64748B" font-size="10.4">Total turn cost: 2 LLM calls (1 Supervisor + 1 Draft)</text>
+  </g>
+
+  <!-- Bottom Container: 3 Zero-LLM HITL Policy Agents -->
+  <rect x="436" y="854" width="920" height="162" rx="16" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="6,4" filter="url(#cardShadow)"/>
+  <rect x="436" y="854" width="920" height="36" rx="16" fill="#334155"/>
+  <rect x="436" y="878" width="920" height="12" fill="#334155"/>
+  <text x="458" y="877" fill="#FFFFFF" font-size="13" font-weight="750">3 ZERO-LLM HITL POLICY AGENTS (approvals.py)</text>
+  <rect x="978" y="863" width="358" height="20" rx="10" fill="#10B981"/>
+  <text x="1157" y="877" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="800">0 LLM CALLS ON REQUEST • DETERMINISTIC GATE</text>
+
+  <!-- Policy Agent 1 -->
+  <rect x="456" y="904" width="282" height="68" rx="9" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="472" y="926" fill="#0F172A" font-size="12.5" font-weight="750">delete_agent</text>
+  <rect x="646" y="912" width="76" height="18" rx="9" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="684" y="924.5" text-anchor="middle" fill="#047857" font-size="9" font-weight="800">0 LLM</text>
+  <text x="472" y="947" fill="#475569" font-size="10.6">Trigger: <tspan font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">delete_action</tspan></text>
+  <text x="472" y="963" fill="#64748B" font-size="10">Delete / purge / remove requests</text>
+
+  <!-- Policy Agent 2 -->
+  <rect x="755" y="904" width="282" height="68" rx="9" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="771" y="926" fill="#0F172A" font-size="12.5" font-weight="750">export_agent</text>
+  <rect x="945" y="912" width="76" height="18" rx="9" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="983" y="924.5" text-anchor="middle" fill="#047857" font-size="9" font-weight="800">0 LLM</text>
+  <text x="771" y="947" fill="#475569" font-size="10.6">Trigger: <tspan font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">export_action</tspan></text>
+  <text x="771" y="963" fill="#64748B" font-size="10">Bulk export / dump records requests</text>
+
+  <!-- Policy Agent 3 -->
+  <rect x="1054" y="904" width="282" height="68" rx="9" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="1070" y="926" fill="#0F172A" font-size="12.5" font-weight="750">policy_agent</text>
+  <rect x="1244" y="912" width="76" height="18" rx="9" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="1282" y="924.5" text-anchor="middle" fill="#047857" font-size="9" font-weight="800">0 LLM</text>
+  <text x="1070" y="947" fill="#475569" font-size="10.6">Trigger: <tspan font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">policy_change</tspan></text>
+  <text x="1070" y="963" fill="#64748B" font-size="10">Update / edit company policy rules</text>
+
+  <text x="456" y="999" fill="#475569" font-size="10.6">Immediately inserts <tspan font-weight="700">pending_approval</tspan> in PostgreSQL (0 tokens). If Admin approves later, <tspan font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">main.py</tspan> runs safe read-only <tspan font-weight="700">rag_qa</tspan> (1 LLM call).</text>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- RIGHT COLUMN: GROQ LLM HUB, NON-LLM ENGINES, OUTPUT GUARD (x=1426..1884) -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+
+  <!-- Box R1: Groq Cloud LLM Hub -->
+  <rect x="1426" y="120" width="458" height="302" rx="16" fill="#FFFFFF" stroke="#6D28D9" stroke-width="2.2" filter="url(#glowShadow)"/>
+  <rect x="1426" y="120" width="458" height="62" rx="16" fill="url(#llmHubGrad)"/>
+  <rect x="1426" y="162" width="458" height="20" fill="url(#llmHubGrad)"/>
+  <text x="1448" y="145" fill="#E0E7FF" font-size="10.5" font-weight="700" letter-spacing="1.2">ONLY LLM IN SYSTEM  •  app/aws.py (_llm)</text>
+  <text x="1448" y="169" fill="#FFFFFF" font-size="16" font-weight="800">Groq Cloud LLM: openai/gpt-oss-20b</text>
+
+  <g font-size="11.2">
+    <rect x="1446" y="198" width="418" height="48" rx="8" fill="#F5F3FF" stroke="#DDD6FE"/>
+    <text x="1460" y="218" fill="#4C1D95" font-weight="700">1. Supervisor Router (Conditional)</text>
+    <text x="1460" y="236" fill="#5B21B6" font-size="10.5">Non-streaming JSON • temp=0.0 • max_tokens=600</text>
+
+    <rect x="1446" y="256" width="418" height="48" rx="8" fill="#EEF2FF" stroke="#C7D2FE"/>
+    <text x="1460" y="276" fill="#312E81" font-weight="700">2. RAG / Summary / Web / Hybrid Agents</text>
+    <text x="1460" y="294" fill="#4338CA" font-size="10.5">SSE Token Stream • temp=0.1 • 1500–2400 tok</text>
+
+    <rect x="1446" y="314" width="418" height="48" rx="8" fill="#FFFBEB" stroke="#FDE68A"/>
+    <text x="1460" y="334" fill="#78350F" font-weight="700">3. Email Drafting Agent (HITL)</text>
+    <text x="1460" y="352" fill="#B45309" font-size="10.5">Non-streaming JSON {subject, body} • temp=0.1</text>
+
+    <rect x="1446" y="372" width="418" height="34" rx="7" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="1655" y="393" text-anchor="middle" fill="#334155" font-size="10.3" font-weight="600">reasoning_effort=&quot;low&quot; • Untrusted-evidence boundary</text>
+  </g>
+
+  <!-- Box R2: Non-LLM Context & Embedding Engines -->
+  <rect x="1426" y="444" width="458" height="254" rx="16" fill="#FFFFFF" stroke="#38BDF8" stroke-width="1.8" filter="url(#cardShadow)"/>
+  <rect x="1426" y="444" width="458" height="44" rx="16" fill="#0284C7"/>
+  <rect x="1426" y="474" width="458" height="14" fill="#0284C7"/>
+  <text x="1448" y="471" fill="#FFFFFF" font-size="13.2" font-weight="750">Non-LLM Context &amp; Embeddings (0 LLM Calls)</text>
+
+  <g font-size="11.2">
+    <rect x="1446" y="502" width="418" height="58" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
+    <text x="1460" y="523" fill="#064E3B" font-weight="750">Pinecone Hosted Embeddings (NOT Groq LLM)</text>
+    <text x="1460" y="541" fill="#047857" font-size="10.6">multilingual-e5-large (1024-d) • cosine similarity</text>
+    <text x="1460" y="554" fill="#059669" font-size="9.5">Optional local fallback: fastembed ONNX (384-d)</text>
+
+    <rect x="1446" y="570" width="418" height="52" rx="8" fill="#F0F9FF" stroke="#BAE6FD"/>
+    <text x="1460" y="591" fill="#0C4A6E" font-weight="750">Tavily AI Search API (httpx REST)</text>
+    <text x="1460" y="609" fill="#0369A1" font-size="10.6">Returns pre-cleaned web snippets + URLs + scores</text>
+
+    <rect x="1446" y="632" width="418" height="50" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <text x="1460" y="653" fill="#0F172A" font-weight="750">PostgreSQL Conversation Memory</text>
+    <text x="1460" y="670" fill="#475569" font-size="10.6">history() • last_grounded_turn() • FTS LATERAL</text>
+  </g>
+
+  <!-- Box R3: Post-LLM Output Guardrail & Persistence -->
+  <rect x="1426" y="720" width="458" height="296" rx="16" fill="#FFFFFF" stroke="#10B981" stroke-width="1.8" filter="url(#cardShadow)"/>
+  <rect x="1426" y="720" width="458" height="44" rx="16" fill="url(#emeraldGrad)"/>
+  <rect x="1426" y="750" width="458" height="14" fill="url(#emeraldGrad)"/>
+  <text x="1448" y="747" fill="#FFFFFF" font-size="13.2" font-weight="750">4. Output Guardrail &amp; Persistence (0 LLM Calls)</text>
+
+  <g font-size="11.2" fill="#334155">
+    <rect x="1446" y="778" width="418" height="62" rx="8" fill="#FEF2F2" stroke="#FECACA"/>
+    <text x="1460" y="799" fill="#991B1B" font-weight="750">Rolling Output Secret &amp; Leak Scanner</text>
+    <text x="1460" y="818" fill="#7F1D1D" font-size="10.5">contains_sensitive_output() halts SSE stream mid-token</text>
+    <text x="1460" y="833" fill="#991B1B" font-size="9.8">Blocks private keys, AWS keys, DB URLs &amp; prompt leaks</text>
+
+    <rect x="1446" y="852" width="418" height="58" rx="8" fill="#EEF2FF" stroke="#C7D2FE"/>
+    <text x="1460" y="873" fill="#312E81" font-weight="750">Citation Verifier (_finalize_sources)</text>
+    <text x="1460" y="892" fill="#3730A3" font-size="10.5">Maps inline [1]..[N] to doc pages &amp; validated web URLs</text>
+
+    <rect x="1446" y="922" width="418" height="76" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <text x="1460" y="943" fill="#0F172A" font-weight="750">Save, Audit &amp; Telemetry</text>
+    <text x="1460" y="962" fill="#334155" font-size="10.6">• chat_messages (JSONB sources) &amp; approvals</text>
+    <text x="1460" y="981" fill="#334155" font-size="10.6">• audit_events + RIUS @trace span export</text>
+  </g>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- ROUTING ARROWS (LEFT -> CENTER & CENTER -> RIGHT)                      -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+
+  <!-- Path A (Fast-Path) -> Top Agents container -->
+  <path d="M 350 601 L 414 601 L 414 326 L 454 326"
+        fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#arrowEmerald)"/>
+  <rect x="390" y="408" width="48" height="20" rx="10" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="414" y="421.5" text-anchor="middle" fill="#047857" font-size="9" font-weight="800">0 LLM</text>
+
+  <!-- Path B (LLM Supervisor) -> Top Agents / Email Agent -->
+  <path d="M 350 764 L 414 764 L 414 660 L 436 660"
+        fill="none" stroke="#6D28D9" stroke-width="2.4" marker-end="url(#arrowViolet)"/>
+  <rect x="380" y="698" width="60" height="20" rx="10" fill="#F5F3FF" stroke="#C4B5FD"/>
+  <text x="410" y="711.5" text-anchor="middle" fill="#5B21B6" font-size="9" font-weight="800">JSON</text>
+
+  <!-- Path C (Deterministic HITL) -> Bottom 3 Zero-LLM Policy Agents -->
+  <line x1="350" y1="935" x2="434" y2="935" stroke="#D97706" stroke-width="2.4" marker-end="url(#arrowAmber)"/>
+  <rect x="369" y="924" width="50" height="20" rx="10" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="394" y="937.5" text-anchor="middle" fill="#B45309" font-size="9" font-weight="800">HITL</text>
+
+  <!-- Supervisor Path B dashed top arc -> Groq LLM Hub (Profile 1) -->
+  <path d="M 201 480 L 201 464 L 378 464 L 378 108 L 1655 108 L 1655 119"
+        fill="none" stroke="#6D28D9" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrowViolet)"/>
+  <rect x="826" y="99" width="286" height="18" rx="9" fill="#F5F3FF" stroke="#C4B5FD"/>
+  <text x="969" y="111.5" text-anchor="middle" fill="#5B21B6" font-size="9.5" font-weight="700">Path B Only: 1 LLM Supervisor Call (JSON • temp=0.0)</text>
+
+  <!-- 5 LLM Agents Container -> Groq LLM Hub -->
+  <line x1="1356" y1="274" x2="1424" y2="274" stroke="#6D28D9" stroke-width="2.8" marker-end="url(#arrowViolet)"/>
+  <rect x="1361" y="253" width="60" height="19" rx="9.5" fill="#F5F3FF" stroke="#A78BFA"/>
+  <text x="1391" y="266" text-anchor="middle" fill="#5B21B6" font-size="9" font-weight="800">LLM API</text>
+
+  <!-- 5 Agents Container <-> Non-LLM Context Engines -->
+  <line x1="1356" y1="572" x2="1424" y2="572" stroke="#0284C7" stroke-width="2.4" marker-end="url(#arrowSky)" marker-start="url(#arrowSky)"/>
+  <rect x="1361" y="551" width="60" height="19" rx="9.5" fill="#F0F9FF" stroke="#7DD3FC"/>
+  <text x="1391" y="564" text-anchor="middle" fill="#0369A1" font-size="9" font-weight="800">Context</text>
+
+  <!-- 5 Agents Container -> Output Guardrail & Persistence -->
+  <line x1="1356" y1="782" x2="1424" y2="782" stroke="#059669" stroke-width="2.4" marker-end="url(#arrowEmerald)"/>
+  <rect x="1362" y="761" width="58" height="19" rx="9.5" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text x="1391" y="774" text-anchor="middle" fill="#065F46" font-size="9" font-weight="800">Output</text>
+
+  <!-- 3 Policy Agents -> Persistence -->
+  <line x1="1356" y1="935" x2="1424" y2="935" stroke="#64748B" stroke-width="2.2" marker-end="url(#arrowSlate)"/>
+  <rect x="1361" y="914" width="60" height="19" rx="9.5" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="1391" y="927" text-anchor="middle" fill="#334155" font-size="9" font-weight="800">Queue</text>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- BOTTOM SCORECARD: LLM CALLS PER USER TURN (y=1038..1156)               -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <rect x="36" y="1038" width="1848" height="118" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6" filter="url(#cardShadow)"/>
+  <text x="58" y="1064" fill="#0F172A" font-size="13" font-weight="800" letter-spacing="0.2">LLM CALLS PER USER TURN — AT-A-GLANCE SCORECARD</text>
+
+  <!-- Card 1 -->
+  <rect x="56" y="1076" width="348" height="66" rx="9" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <text x="72" y="1099" fill="#065F46" font-size="12" font-weight="750">Guardrail Blocked / No Evidence</text>
+  <rect x="302" y="1084" width="88" height="22" rx="11" fill="#059669"/>
+  <text x="346" y="1098.5" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="800">0 LLM CALLS</text>
+  <text x="72" y="1124" fill="#047857" font-size="10.8">Regex block or empty Pinecone/Tavily hits stop early.</text>
+
+  <!-- Card 2 -->
+  <rect x="421" y="1076" width="348" height="66" rx="9" fill="#EEF2FF" stroke="#C7D2FE"/>
+  <text x="437" y="1099" fill="#312E81" font-size="12" font-weight="750">Docs / Summary / Web / Hybrid</text>
+  <rect x="671" y="1084" width="84" height="22" rx="11" fill="#4F46E5"/>
+  <text x="713" y="1098.5" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="800">1 LLM CALL</text>
+  <text x="437" y="1124" fill="#3730A3" font-size="10.8">Fast-path routing (0) + 1 Groq SSE answer stream.</text>
+
+  <!-- Card 3 -->
+  <rect x="786" y="1076" width="348" height="66" rx="9" fill="#F5F3FF" stroke="#DDD6FE"/>
+  <text x="802" y="1099" fill="#4C1D95" font-size="12" font-weight="750">Info Query Mentioning &quot;Email&quot;</text>
+  <rect x="1030" y="1084" width="90" height="22" rx="11" fill="#7C3AED"/>
+  <text x="1075" y="1098.5" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="800">2 LLM CALLS</text>
+  <text x="802" y="1124" fill="#5B21B6" font-size="10.8">1 Supervisor JSON classify + 1 answer synthesis.</text>
+
+  <!-- Card 4 -->
+  <rect x="1151" y="1076" width="348" height="66" rx="9" fill="#FFFBEB" stroke="#FDE68A"/>
+  <text x="1167" y="1099" fill="#78350F" font-size="12" font-weight="750">Outbound Email Draft + Send</text>
+  <rect x="1376" y="1084" width="108" height="22" rx="11" fill="#D97706"/>
+  <text x="1430" y="1098.5" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="800">2 + 0 ON SEND</text>
+  <text x="1167" y="1124" fill="#92400E" font-size="10.8">1 Supervisor + 1 Draft JSON; 0 LLM when admin sends.</text>
+
+  <!-- Card 5 -->
+  <rect x="1516" y="1076" width="348" height="66" rx="9" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="1532" y="1099" fill="#0F172A" font-size="12" font-weight="750">Delete / Export / Policy HITL</text>
+  <rect x="1736" y="1084" width="116" height="22" rx="11" fill="#334155"/>
+  <text x="1794" y="1098.5" text-anchor="middle" fill="#FFFFFF" font-size="9.6" font-weight="800">0 (+1 IF APPR)</text>
+  <text x="1532" y="1124" fill="#475569" font-size="10.8">0 tokens on queue; +1 read-only rag_qa if approved.</text>
+</svg>

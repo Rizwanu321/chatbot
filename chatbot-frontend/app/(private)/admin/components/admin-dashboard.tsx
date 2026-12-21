@@ -575,6 +575,12 @@ const AdminDashboard = ({
                     )}
                   </div>
                 </div>
+                <div className="flex items-center justify-between px-3 py-2.5">
+                  <span className="text-muted-foreground">Web Search (Tavily)</span>
+                  <Badge variant={system?.web_search_enabled ? "success" : "secondary"}>
+                    {system?.web_search_enabled ? "Enabled" : "Not Configured"}
+                  </Badge>
+                </div>
               </div>
             )}
           </CardContent>

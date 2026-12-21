@@ -23,6 +23,7 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  Globe,
   Loader2,
   ShieldAlert,
   ThumbsDown,
@@ -55,6 +56,7 @@ import {
   CHAT_SUGGESTIONS,
   FEEDBACK_QUICK_REASONS,
   GUARDRAIL_REASON_META,
+  WEB_CHAT_SUGGESTIONS,
 } from "@data";
 import { getApiErrorMessage } from "@lib/api-error";
 import { cn, formatRelativeDate } from "@lib/utils";
@@ -65,8 +67,19 @@ type MessageListProps = {
   conversationId: string | null;
   isLoading: boolean;
   isSending: boolean;
+  searchMode: SearchMode;
+  webSearchAvailable: boolean;
   onSuggestionClick: (suggestion: string) => void;
+  onSearchWebFallback?: (question: string) => void;
 };
+
+function isSafeHttpUrl(url?: string | null): url is string {
+  return typeof url === "string" && /^https?:\/\//i.test(url.trim());
+}
+
+function isWebSource(src: ChatSource): boolean {
+  return src.source_type === "web" || (!src.document_id && isSafeHttpUrl(src.url));
+}
 
 type GroupedDocumentRef = {
   key: string;
@@ -177,15 +190,26 @@ function MessageSources({
     [content],
   );
 
+  const docSources = useMemo(
+    () => sources.filter((src) => !isWebSource(src)),
+    [sources],
+  );
+
+  const webSources = useMemo(
+    () => sources.filter((src) => isWebSource(src)),
+    [sources],
+  );
+
   const groupedDocs = useMemo<GroupedDocumentRef[]>(() => {
     const map = new Map<string, GroupedDocumentRef>();
-    for (const src of sources) {
+    for (const src of docSources) {
       const title = src.title || "Untitled Document";
       const key = src.document_id || title;
+      const pageNum = typeof src.page === "number" ? src.page : null;
       const existing = map.get(key);
       if (existing) {
-        if (!existing.pages.includes(src.page)) {
-          existing.pages.push(src.page);
+        if (pageNum !== null && !existing.pages.includes(pageNum)) {
+          existing.pages.push(pageNum);
           existing.pages.sort((a, b) => a - b);
         }
         existing.indices.push(src.index);
@@ -194,13 +218,13 @@ function MessageSources({
           key,
           documentId: src.document_id,
           title,
-          pages: [src.page],
+          pages: pageNum !== null ? [pageNum] : [],
           indices: [src.index],
         });
       }
     }
     return Array.from(map.values());
-  }, [sources]);
+  }, [docSources]);
 
   const activeDocId = previewTarget?.documentId ?? "";
   const {
@@ -248,51 +272,109 @@ function MessageSources({
   return (
     <div className="mt-3 space-y-2 border-t border-border/50 pt-3">
       {/* Always-visible Referenced Document Chips */}
-      <div className="space-y-1.5">
-        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          <BookOpen className="h-3.5 w-3.5 text-indigo-500" />
-          Source {groupedDocs.length === 1 ? "Document" : "Documents"}
-        </p>
+      {groupedDocs.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <BookOpen className="h-3.5 w-3.5 text-indigo-500" />
+            Source {groupedDocs.length === 1 ? "Document" : "Documents"}
+          </p>
 
-        <div className="flex flex-wrap gap-1.5">
-          {groupedDocs.map((doc) => {
-            const isOpening =
-              isPreviewLoading && previewTarget?.documentId === doc.documentId;
-            const canOpen = Boolean(doc.documentId);
-            return (
-              <button
-                key={doc.key}
-                type="button"
-                disabled={!canOpen || isOpening}
-                onClick={() => canOpen && handlePreviewDocument(doc)}
-                title={
-                  canOpen
-                    ? `Preview ${doc.title} (pages ${doc.pages.join(", ")})`
-                    : doc.title
-                }
-                className={cn(
-                  "inline-flex max-w-full items-center gap-1.5 rounded-lg border border-indigo-500/25 bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-700 transition-colors dark:text-indigo-300",
-                  canOpen
-                    ? "cursor-pointer hover:border-indigo-500/50 hover:bg-indigo-500/20"
-                    : "cursor-default",
-                )}
-              >
-                <FileText className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
-                <span className="max-w-[210px] truncate">{doc.title}</span>
-                <span className="shrink-0 rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                  p. {doc.pages.join(", ")}
-                </span>
-                {canOpen &&
-                  (isOpening ? (
-                    <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
-                  ) : (
-                    <Eye className="h-3 w-3 shrink-0 opacity-70" />
-                  ))}
-              </button>
-            );
-          })}
+          <div className="flex flex-wrap gap-1.5">
+            {groupedDocs.map((doc) => {
+              const isOpening =
+                isPreviewLoading && previewTarget?.documentId === doc.documentId;
+              const canOpen = Boolean(doc.documentId);
+              return (
+                <button
+                  key={doc.key}
+                  type="button"
+                  disabled={!canOpen || isOpening}
+                  onClick={() => canOpen && handlePreviewDocument(doc)}
+                  title={
+                    canOpen
+                      ? doc.pages.length > 0
+                        ? `Preview ${doc.title} (pages ${doc.pages.join(", ")})`
+                        : `Preview ${doc.title}`
+                      : doc.title
+                  }
+                  className={cn(
+                    "inline-flex max-w-full items-center gap-1.5 rounded-lg border border-indigo-500/25 bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-700 transition-colors dark:text-indigo-300",
+                    canOpen
+                      ? "cursor-pointer hover:border-indigo-500/50 hover:bg-indigo-500/20"
+                      : "cursor-default",
+                  )}
+                >
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
+                  <span className="max-w-[210px] truncate">{doc.title}</span>
+                  {doc.pages.length > 0 && (
+                    <span className="shrink-0 rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                      p. {doc.pages.join(", ")}
+                    </span>
+                  )}
+                  {canOpen &&
+                    (isOpening ? (
+                      <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
+                    ) : (
+                      <Eye className="h-3 w-3 shrink-0 opacity-70" />
+                    ))}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Always-visible Web Source Chips */}
+      {webSources.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <Globe className="h-3.5 w-3.5 text-sky-500" />
+            Web {webSources.length === 1 ? "Source" : "Sources"}
+          </p>
+
+          <div className="flex flex-wrap gap-1.5">
+            {webSources.map((src) => {
+              const safeUrl = isSafeHttpUrl(src.url) ? src.url : null;
+              const chipLabel = src.title || src.domain || "Web Source";
+              const chipBody = (
+                <>
+                  <Globe className="h-3.5 w-3.5 shrink-0 text-sky-500" />
+                  <span className="max-w-[200px] truncate">{chipLabel}</span>
+                  {src.domain && (
+                    <span className="shrink-0 rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                      {src.domain}
+                    </span>
+                  )}
+                  {safeUrl && <ExternalLink className="h-3 w-3 shrink-0 opacity-70" />}
+                </>
+              );
+
+              if (safeUrl) {
+                return (
+                  <a
+                    key={`web-${src.index}-${safeUrl}`}
+                    href={safeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`Open ${chipLabel} (${safeUrl})`}
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-sky-500/25 bg-sky-500/10 px-2.5 py-1 text-xs font-medium text-sky-700 transition-colors hover:border-sky-500/50 hover:bg-sky-500/20 dark:text-sky-300"
+                  >
+                    {chipBody}
+                  </a>
+                );
+              }
+              return (
+                <span
+                  key={`web-${src.index}`}
+                  className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-sky-500/25 bg-sky-500/10 px-2.5 py-1 text-xs font-medium text-sky-700 dark:text-sky-300"
+                >
+                  {chipBody}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Expandable Verbatim Excerpts */}
       <div className="rounded-lg border border-border/70 bg-background/70">
@@ -320,27 +402,55 @@ function MessageSources({
         {excerptsOpen && (
           <div className="space-y-2 border-t border-border/60 p-3">
             {sources.map((src) => {
+              const web = isWebSource(src);
+              const safeUrl = web && isSafeHttpUrl(src.url) ? src.url : null;
               const isHighlighted = activeCitationIndex === src.index;
               return (
                 <div
-                  key={`${src.document_id}-${src.index}`}
+                  key={`${src.document_id || src.url || "src"}-${src.index}`}
                   ref={(el) => {
                     passageRefs.current[src.index] = el;
                   }}
                   className={cn(
                     "rounded-md border p-2.5 text-xs transition-colors",
                     isHighlighted
-                      ? "border-indigo-500 bg-indigo-500/10 ring-1 ring-indigo-500/40"
+                      ? web
+                        ? "border-sky-500 bg-sky-500/10 ring-1 ring-sky-500/40"
+                        : "border-indigo-500 bg-indigo-500/10 ring-1 ring-indigo-500/40"
                       : "border-border/60 bg-muted/30",
                   )}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
-                    <span className="flex items-center gap-1.5 truncate">
-                      <FileText className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
-                      <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                    <span className="flex min-w-0 items-center gap-1.5 truncate">
+                      {web ? (
+                        <Globe className="h-3.5 w-3.5 shrink-0 text-sky-500" />
+                      ) : (
+                        <FileText className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
+                      )}
+                      <span
+                        className={cn(
+                          "rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold",
+                          web
+                            ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
+                            : "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
+                        )}
+                      >
                         [{src.index}]
                       </span>
-                      <span className="truncate">{src.title || "Untitled Document"}</span>
+                      {safeUrl ? (
+                        <a
+                          href={safeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="truncate hover:underline"
+                        >
+                          {src.title || src.domain || "Web Source"}
+                        </a>
+                      ) : (
+                        <span className="truncate">
+                          {src.title || (web ? "Web Source" : "Untitled Document")}
+                        </span>
+                      )}
                     </span>
                     <div className="flex items-center gap-1.5">
                       {typeof src.score === "number" && src.score > 0 ? (
@@ -355,9 +465,31 @@ function MessageSources({
                           </Badge>
                         )
                       )}
-                      <Badge variant="outline" className="shrink-0 text-[10px]">
-                        Page {src.page}
-                      </Badge>
+                      {web ? (
+                        safeUrl ? (
+                          <a
+                            href={safeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 hover:bg-sky-500/20 dark:text-sky-300"
+                          >
+                            {src.domain || "Open"}
+                            <ExternalLink className="h-2.5 w-2.5" />
+                          </a>
+                        ) : (
+                          src.domain && (
+                            <Badge variant="outline" className="shrink-0 text-[10px]">
+                              {src.domain}
+                            </Badge>
+                          )
+                        )
+                      ) : (
+                        typeof src.page === "number" && (
+                          <Badge variant="outline" className="shrink-0 text-[10px]">
+                            Page {src.page}
+                          </Badge>
+                        )
+                      )}
                     </div>
                   </div>
                   {src.excerpt && (
@@ -398,6 +530,12 @@ function getFooterLabel(msg: ChatMessageItem): string {
   const timeSuffix = msg.created_at ? ` · ${formatRelativeDate(msg.created_at)}` : "";
 
   if (msg.status === "no_evidence") {
+    if (msg.agent === "web_search_agent") {
+      return `No web results found${timeSuffix}`;
+    }
+    if (msg.agent === "hybrid_search_agent") {
+      return `Not found in documents or web${timeSuffix}`;
+    }
     return `Not found in uploaded documents${timeSuffix}`;
   }
   if (msg.status === "guardrail_blocked") {
@@ -410,9 +548,26 @@ function getFooterLabel(msg: ChatMessageItem): string {
     return `Rejected by admin${timeSuffix}`;
   }
 
+  const allSources = msg.sources ?? [];
   const docCount = new Set(
-    (msg.sources ?? []).map((src) => src.document_id || src.title).filter(Boolean),
+    allSources
+      .filter((src) => !isWebSource(src))
+      .map((src) => src.document_id || src.title)
+      .filter(Boolean),
   ).size;
+  const webCount = new Set(
+    allSources
+      .filter((src) => isWebSource(src))
+      .map((src) => src.url || src.title)
+      .filter(Boolean),
+  ).size;
+
+  if (docCount > 0 && webCount > 0) {
+    return `Grounded in ${docCount} ${docCount === 1 ? "document" : "documents"} & ${webCount} web ${webCount === 1 ? "source" : "sources"}${timeSuffix}`;
+  }
+  if (webCount > 0) {
+    return `Grounded in ${webCount} web ${webCount === 1 ? "source" : "sources"}${timeSuffix}`;
+  }
   if (docCount > 0) {
     return `Grounded in ${docCount} ${docCount === 1 ? "document" : "documents"}${timeSuffix}`;
   }
@@ -424,7 +579,15 @@ function getFooterLabel(msg: ChatMessageItem): string {
   return msg.created_at ? formatRelativeDate(msg.created_at) : "Response";
 }
 
-function AssistantMessageBody({ msg }: { msg: ChatMessageItem }) {
+function AssistantMessageBody({
+  msg,
+  precedingQuestion,
+  onSearchWebFallback,
+}: {
+  msg: ChatMessageItem;
+  precedingQuestion?: string;
+  onSearchWebFallback?: (question: string) => void;
+}) {
   const [excerptsOpen, setExcerptsOpen] = useState(false);
   const [activeCitationIndex, setActiveCitationIndex] = useState<number | null>(null);
 
@@ -490,17 +653,28 @@ function AssistantMessageBody({ msg }: { msg: ChatMessageItem }) {
                 const idx = Number(href.slice("#citation-".length));
                 const src = Number.isInteger(idx) ? sourcesByIndex.get(idx) : undefined;
                 if (src) {
+                  const web = isWebSource(src);
+                  const badgeLabel = web
+                    ? src.domain || "Web Source"
+                    : typeof src.page === "number"
+                      ? `Page ${src.page}`
+                      : "Document";
                   return (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <button
                           type="button"
-                          aria-label={`View source ${idx}: ${src.title || "Untitled Document"}, Page ${src.page}`}
+                          aria-label={`View source ${idx}: ${src.title || (web ? "Web Source" : "Untitled Document")}, ${badgeLabel}`}
                           onClick={() => {
                             setExcerptsOpen(true);
                             setActiveCitationIndex(idx);
                           }}
-                          className="mx-0.5 inline-flex items-center rounded bg-indigo-500/15 px-1.5 py-0.5 align-baseline font-mono text-[11px] font-semibold leading-none text-indigo-700 transition-colors hover:bg-indigo-500/25 dark:text-indigo-300"
+                          className={cn(
+                            "mx-0.5 inline-flex items-center rounded px-1.5 py-0.5 align-baseline font-mono text-[11px] font-semibold leading-none transition-colors",
+                            web
+                              ? "bg-sky-500/15 text-sky-700 hover:bg-sky-500/25 dark:text-sky-300"
+                              : "bg-indigo-500/15 text-indigo-700 hover:bg-indigo-500/25 dark:text-indigo-300",
+                          )}
                         >
                           [{idx}]
                         </button>
@@ -508,10 +682,10 @@ function AssistantMessageBody({ msg }: { msg: ChatMessageItem }) {
                       <TooltipContent side="top" className="max-w-xs space-y-1 p-2.5 text-left">
                         <div className="flex items-center justify-between gap-2">
                           <span className="truncate font-semibold text-foreground">
-                            {src.title || "Untitled Document"}
+                            {src.title || (web ? "Web Source" : "Untitled Document")}
                           </span>
                           <span className="shrink-0 text-[10px] font-medium text-muted-foreground">
-                            Page {src.page}
+                            {badgeLabel}
                           </span>
                         </div>
                         {src.excerpt && (
@@ -520,8 +694,15 @@ function AssistantMessageBody({ msg }: { msg: ChatMessageItem }) {
                             {src.excerpt.length > 160 ? "..." : ""}&rdquo;
                           </p>
                         )}
-                        <p className="text-[10px] font-medium text-indigo-600 dark:text-indigo-400">
-                          Click to view full passage
+                        <p
+                          className={cn(
+                            "text-[10px] font-medium",
+                            web
+                              ? "text-sky-600 dark:text-sky-400"
+                              : "text-indigo-600 dark:text-indigo-400",
+                          )}
+                        >
+                          {web ? "Click to inspect web snippet" : "Click to view full passage"}
                         </p>
                       </TooltipContent>
                     </Tooltip>
@@ -555,11 +736,14 @@ function AssistantMessageBody({ msg }: { msg: ChatMessageItem }) {
       {!msg.isStreaming && (
         <StatusBanner
           status={msg.status}
+          agent={msg.agent}
           approvalId={msg.approval_id}
           approvalStatus={msg.approval_status}
           approvalNote={msg.approval_note}
           approvalTriggerReason={msg.approval_trigger_reason}
           guardrailReason={msg.guardrail_reason}
+          precedingQuestion={precedingQuestion}
+          onSearchWebFallback={onSearchWebFallback}
         />
       )}
 
@@ -578,18 +762,24 @@ function AssistantMessageBody({ msg }: { msg: ChatMessageItem }) {
 
 function StatusBanner({
   status,
+  agent,
   approvalId,
   approvalStatus,
   approvalNote,
   approvalTriggerReason,
   guardrailReason,
+  precedingQuestion,
+  onSearchWebFallback,
 }: {
   status?: string;
+  agent?: string;
   approvalId?: string;
   approvalStatus?: "pending" | "approved" | "rejected";
   approvalNote?: string;
   approvalTriggerReason?: string;
   guardrailReason?: string;
+  precedingQuestion?: string;
+  onSearchWebFallback?: (question: string) => void;
 }) {
   if (status === "pending_approval") {
     const triggerLabel = approvalTriggerReason
@@ -673,10 +863,35 @@ function StatusBanner({
   }
 
   if (status === "no_evidence") {
+    const canFallbackToWeb =
+      Boolean(onSearchWebFallback && precedingQuestion) &&
+      agent !== "web_search_agent" &&
+      agent !== "hybrid_search_agent";
+    const noEvidenceMessage =
+      agent === "web_search_agent"
+        ? "No matching results found on the live web."
+        : agent === "hybrid_search_agent"
+          ? "No matching passages found in your documents or on the live web."
+          : "No matching passages found in your uploaded documents.";
+
     return (
-      <div className="mt-2 flex items-center gap-2 rounded-lg border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-        <AlertTriangle className="h-4 w-4 shrink-0" />
-        <span>No matching passages found in your uploaded documents.</span>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{noEvidenceMessage}</span>
+        </div>
+        {canFallbackToWeb && precedingQuestion && onSearchWebFallback && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onSearchWebFallback(precedingQuestion)}
+            className="h-7 cursor-pointer gap-1.5 border-sky-500/30 bg-sky-500/10 text-[11px] font-medium text-sky-700 hover:bg-sky-500/20 hover:text-sky-800 dark:text-sky-300 dark:hover:text-sky-200"
+          >
+            <Globe className="h-3 w-3" />
+            Search the web instead
+          </Button>
+        )}
       </div>
     );
   }
@@ -689,7 +904,10 @@ const MessageList = ({
   conversationId,
   isLoading,
   isSending,
+  searchMode,
+  webSearchAvailable,
   onSuggestionClick,
+  onSearchWebFallback,
 }: MessageListProps) => {
   const queryClient = useQueryClient();
   const [localVotes, setLocalVotes] = useState<Record<string, number | null>>({});
@@ -795,21 +1013,43 @@ const MessageList = ({
   }
 
   if (messages.length === 0 && !isSending) {
+    const isWebMode = searchMode === "web";
+    const isHybridMode = searchMode === "hybrid";
+    const suggestions = isWebMode ? WEB_CHAT_SUGGESTIONS : CHAT_SUGGESTIONS;
+
     return (
       <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600/20 to-violet-600/20 text-indigo-600 dark:text-indigo-400">
-          <Bot className="h-7 w-7" />
+        <div
+          className={cn(
+            "mb-4 flex h-14 w-14 items-center justify-center rounded-2xl",
+            isWebMode
+              ? "bg-gradient-to-br from-sky-500/20 to-blue-600/20 text-sky-600 dark:text-sky-400"
+              : isHybridMode
+                ? "bg-gradient-to-br from-emerald-500/20 to-indigo-600/20 text-emerald-600 dark:text-emerald-400"
+                : "bg-gradient-to-br from-indigo-600/20 to-violet-600/20 text-indigo-600 dark:text-indigo-400",
+          )}
+        >
+          {isWebMode ? <Globe className="h-7 w-7" /> : <Bot className="h-7 w-7" />}
         </div>
         <h2 className="text-xl font-semibold tracking-tight">
-          Ask anything about your documents
+          {isWebMode
+            ? "Search the live web with citations"
+            : isHybridMode
+              ? "Search your documents & the live web"
+              : "Ask anything about your documents"}
         </h2>
         <p className="mt-2 max-w-md text-sm text-muted-foreground">
-          Responses are strictly grounded in documents uploaded to your private account, with
-          always-visible document badges and page-level source citations.
+          {isWebMode
+            ? webSearchAvailable
+              ? "Powered by Tavily AI Search. Answers cite live web sources inline with clickable domain badges."
+              : "Tavily web search requires TAVILY_API_KEY on the backend. Switch to Docs mode or add your API key."
+            : isHybridMode
+              ? "Combines private passages from your uploaded files with live Tavily web results, clearly distinguishing internal vs. web citations."
+              : "Responses are strictly grounded in documents uploaded to your private account, with always-visible document badges and page-level source citations."}
         </p>
 
         <div className="mt-6 grid w-full max-w-2xl gap-2.5 sm:grid-cols-3">
-          {CHAT_SUGGESTIONS.map((prompt) => (
+          {suggestions.map((prompt) => (
             <button
               key={prompt}
               type="button"
@@ -859,7 +1099,15 @@ const MessageList = ({
               {isUser ? (
                 <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
               ) : (
-                <AssistantMessageBody msg={msg} />
+                <AssistantMessageBody
+                  msg={msg}
+                  precedingQuestion={
+                    idx > 0 && messages[idx - 1]?.role === "user"
+                      ? messages[idx - 1].content
+                      : undefined
+                  }
+                  onSearchWebFallback={onSearchWebFallback}
+                />
               )}
 
               {!isUser && !msg.isStreaming && (

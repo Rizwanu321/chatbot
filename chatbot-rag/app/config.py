@@ -57,6 +57,14 @@ class Settings(BaseSettings):
     summary_max_workspace_docs: int = 6
     summary_max_tokens: int = 2400
 
+    # ---- Tavily Web Search ----
+    web_search_enabled: bool = True
+    tavily_api_key: str = ''
+    tavily_search_depth: str = 'basic'
+    tavily_max_results: int = 5
+    tavily_timeout_seconds: int = 12
+    web_search_max_requests_per_hour: int = 30
+
     # ---- Email Agent Delivery ----
     email_provider: str = 'console'
     email_from: str = 'noreply@rizai.local'
@@ -95,9 +103,19 @@ class Settings(BaseSettings):
         self.email_provider = self.email_provider.strip().lower()
         if self.email_provider not in ('console', 'smtp', 'ses', 'resend'):
             raise ValueError("EMAIL_PROVIDER must be 'console', 'smtp', 'ses', or 'resend'")
+        self.tavily_search_depth = self.tavily_search_depth.strip().lower()
+        if self.tavily_search_depth not in ('basic', 'advanced'):
+            raise ValueError("TAVILY_SEARCH_DEPTH must be 'basic' or 'advanced'")
+        if not (1 <= self.tavily_max_results <= 10):
+            raise ValueError('TAVILY_MAX_RESULTS must be between 1 and 10')
         return self
 
 
 @lru_cache
 def settings() -> Settings:
     return Settings()
+
+
+def is_web_search_configured() -> bool:
+    s = settings()
+    return bool(s.web_search_enabled and s.tavily_api_key.strip())
