@@ -216,7 +216,7 @@ Render's free web service spins down after **15 minutes** of inactivity (~1-minu
 > 3. Re-run **Deploy Backend** — `scripts/init_db.py` creates all tables automatically using `CREATE ... IF NOT EXISTS`, then re-run `scripts/reindex.py` if migrating data.
 
 - **512 MB RAM:** keep `--workers 1` in the `Dockerfile` and stay within `max_upload_bytes` (10 MB) for PDFs.
-- **Ephemeral filesystem:** local files are wiped on restart/redeploy, which is fine because uploads are stored in S3.
+- **Ephemeral filesystem:** local files are wiped on restart/redeploy, which is fine because uploads are stored in S3
 - **Vercel Hobby:** free for **non-commercial / personal** use only.
 - **SSE streaming:** Vercel's external rewrite proxy may close very long Server-Sent Event responses; monitor long chats in production.
 - **Groq & Pinecone:** free tiers have rate and monthly quota limits.
