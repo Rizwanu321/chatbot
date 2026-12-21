@@ -17,9 +17,10 @@ from fastapi.testclient import TestClient
 
 from app import aws as app_aws
 from app import email_service
+from app import graph as app_graph
 from app import main as app_main
 from app import vector as app_vector
-from app.agents import resolver, supervisor
+from app.agents import email_agent, resolver, supervisor
 from app.auth import Principal, login_rate_limiter
 from app.config import settings
 from app.db import connection
@@ -105,11 +106,53 @@ def test_email_service() -> None:
         cfg.smtp_port = 587
         cfg.smtp_use_tls = True
         with patch.object(email_service.smtplib, 'SMTP', _FakeSMTP):
-            res = email_service.send_email('rizwanurahman321@gmail.com', 'SMTP Subj', 'Hello world')
+            res = email_service.send_email(
+                'rizwanurahman321@gmail.com',
+                'SMTP Subj',
+                'Hello world\n\n• Ulcerative Colitis: Bloody diarrhea\n\nBest regards,\nRiz AI',
+            )
         assert res['delivered'] is True and res['simulated'] is False and res['provider'] == 'smtp'
         assert len(sent_messages) == 1
         assert sent_messages[0]['To'] == 'rizwanurahman321@gmail.com'
         assert sent_messages[0]['Subject'] == 'SMTP Subj'
+        assert sent_messages[0].is_multipart()
+        assert sent_messages[0].get_content_type() == 'multipart/alternative'
+        part_types = [part.get_content_type() for part in sent_messages[0].iter_parts()]
+        assert 'text/plain' in part_types and 'text/html' in part_types
+        html_part = sent_messages[0].get_body(preferencelist=('html',)).get_content()
+        assert '<strong style="color:#111827;">Ulcerative Colitis:</strong>' in html_part
+
+        # Escaping & formatting safety in render_email_html
+        safe_html = email_service.render_email_html(
+            'Subject <script>alert(1)</script>',
+            'Hello,\n\n• Ulcerative Colitis: Symptoms <script>bad()</script>\n\nBest regards,\nRiz AI',
+        )
+        assert '<script>' not in safe_html
+        assert '&lt;script&gt;' in safe_html
+        assert 'Ulcerative Colitis:' in safe_html
+
+        # Markdown sanitization in email_agent
+        raw_markdown_body = (
+            'Dear Rizwan,\n\n'
+            '**Diseases and their reported symptoms (based on the uploaded evidence)**\n\n'
+            '| Disease | Symptoms described in the evidence |\n'
+            '|---------|------------------------------------|\n'
+            '| **Ulcerative Colitis** | Bloody diarrhea, abdominal pain [1]. |\n'
+            '| **Celiac Disease** | Diarrhea, bloating, weight loss [2]. |\n\n'
+            '*Note: Report from symptoms_v2.pdf in [2026]. Contact rizwan_test@example.com.*\n\n'
+            'Best regards,\nRiz AI'
+        )
+        cleaned_body = email_agent.format_clean_email_text(raw_markdown_body)
+        assert '• Ulcerative Colitis: Bloody diarrhea, abdominal pain.' in cleaned_body
+        assert '• Celiac Disease: Diarrhea, bloating, weight loss.' in cleaned_body
+        assert '**' not in cleaned_body
+        assert '|---' not in cleaned_body
+        assert '| **' not in cleaned_body
+        assert '[1]' not in cleaned_body and '[2]' not in cleaned_body
+        assert '[2026]' in cleaned_body
+        assert 'symptoms_v2.pdf' in cleaned_body
+        assert 'rizwan_test@example.com' in cleaned_body
+        assert email_agent.clean_email_subject('## **Diseases & Symptoms** [1]') == 'Diseases & Symptoms'
     finally:
         cfg.email_provider = orig_provider
         cfg.email_allowed_domains = orig_domains
@@ -310,6 +353,75 @@ def test_resolver_and_hybrid_supervisor() -> None:
 
     assert resolver.extract_mentioned_filename('Send the summary of Rizwanu_Rahman.pdf to a@b.com') == 'Rizwanu_Rahman.pdf'
     assert resolver.extract_mentioned_filename('No files here') is None
+
+    # 6. Referential "send above message" uses prior grounded turn and ignores unrelated LLM doc guess
+    assert (
+        supervisor.strip_email_command(
+            'send above message to rizwanurahman321@gmail.com email',
+            'rizwanurahman321@gmail.com',
+        )
+        == 'above message'
+    )
+    two_docs = [
+        {'id': 'doc-ai', 'title': 'AI_Applications_Course_Notes.pdf'},
+        {'id': 'doc-sym', 'title': 'symptoms.pdf'},
+    ]
+    prior_history = [
+        {'role': 'user', 'content': 'list out all deseases and it symptoms', 'sources': [], 'status': 'answered'},
+        {
+            'role': 'assistant',
+            'content': 'Ulcerative Colitis: bloody diarrhea, abdominal pain. Celiac Disease: bloating, diarrhea [1].',
+            'sources': [{'index': 1, 'document_id': 'doc-sym', 'title': 'symptoms.pdf', 'page': 3, 'excerpt': '...', 'score': 0.85}],
+            'status': 'answered',
+        },
+    ]
+    with patch.object(supervisor, 'list_ready_documents', return_value=two_docs):
+        with patch.object(
+            supervisor,
+            '_llm_supervisor_classify',
+            return_value={
+                'agent': 'email_agent',
+                'recipient_email': 'rizwanurahman321@gmail.com',
+                'document_title': 'AI_Applications_Course_Notes.pdf',
+                'content_query': 'above message',
+                'subject_hint': 'Summary of above message',
+                'use_prior_answer': False,
+            },
+        ):
+            r_prior = supervisor.route_request(
+                p,
+                'send above message to rizwanurahman321@gmail.com email',
+                history=prior_history,
+            )
+            assert r_prior.agent == 'email_agent'
+            assert r_prior.use_prior_answer is True
+            assert r_prior.missing_prior_answer is False
+            assert r_prior.document_id == 'doc-sym'
+            assert r_prior.document_title == 'symptoms.pdf'
+            assert r_prior.recipient_email == 'rizwanurahman321@gmail.com'
+            assert 'above message' not in (r_prior.subject_hint or '').lower()
+
+        # Empty history with "send above message" flags missing_prior_answer
+        with patch.object(
+            supervisor,
+            '_llm_supervisor_classify',
+            return_value={
+                'agent': 'email_agent',
+                'recipient_email': 'rizwanurahman321@gmail.com',
+                'document_title': None,
+                'content_query': 'above message',
+                'subject_hint': 'Summary of above message',
+                'use_prior_answer': False,
+            },
+        ):
+            r_empty = supervisor.route_request(
+                p,
+                'send above message to rizwanurahman321@gmail.com email',
+                history=[],
+            )
+            assert r_empty.agent == 'email_agent'
+            assert r_empty.use_prior_answer is False
+            assert r_empty.missing_prior_answer is True
 
 
 def main() -> None:
@@ -663,6 +775,170 @@ def main() -> None:
                     assert rl_res.status_code == 429
         finally:
             cfg.email_max_requests_per_hour = orig_limit
+
+        # 8. Multi-turn regression: "send above message to ..." must draft from Turn 1 answer, not unrelated PDF
+        email_service.email_rate_limiter.clear_all()
+        sym_doc_id = str(uuid.uuid4())
+        ai_doc_id = str(uuid.uuid4())
+        doc_ids.extend([sym_doc_id, ai_doc_id])
+        with connection() as conn:
+            conn.execute(
+                """INSERT INTO documents(id, tenant_id, title, owner_sub, allowed_groups, s3_key, status, current_version, chunk_count)
+                   VALUES (%s, 'default-workspace', 'symptoms.pdf', %s, ARRAY['workspace']::text[], %s, 'ready', 1, 1)""",
+                (sym_doc_id, user_id, f'tenants/default-workspace/users/{user_id}/documents/{sym_doc_id}/v1.pdf'),
+            )
+            conn.execute(
+                """INSERT INTO documents(id, tenant_id, title, owner_sub, allowed_groups, s3_key, status, current_version, chunk_count)
+                   VALUES (%s, 'default-workspace', 'AI_Applications_Course_Notes.pdf', %s, ARRAY['workspace']::text[], %s, 'ready', 1, 1)""",
+                (ai_doc_id, user_id, f'tenants/default-workspace/users/{user_id}/documents/{ai_doc_id}/v1.pdf'),
+            )
+
+        sym_hits = [
+            {
+                'id': f'{sym_doc_id}:1:0',
+                'score': 0.89,
+                'metadata': {
+                    'document_id': sym_doc_id,
+                    'title': 'symptoms.pdf',
+                    'page': 3,
+                    'text': 'Ulcerative Colitis: Bloody diarrhea, abdominal pain. Celiac Disease: Diarrhea, bloating. Type 2 Diabetes: Increased thirst.',
+                },
+            }
+        ]
+        ai_hits = [
+            {
+                'id': f'{ai_doc_id}:1:0',
+                'score': 0.72,
+                'metadata': {
+                    'document_id': ai_doc_id,
+                    'title': 'AI_Applications_Course_Notes.pdf',
+                    'page': 1,
+                    'text': 'AI Applications Course Notes cover neural networks, transformers, and prompt engineering.',
+                },
+            }
+        ]
+        turn1_answer = (
+            'Diseases and their reported symptoms:\n'
+            '- Ulcerative Colitis: Bloody diarrhea, abdominal pain [1]\n'
+            '- Celiac Disease: Diarrhea, bloating [1]\n'
+            '- Type 2 Diabetes: Increased thirst [1]'
+        )
+        with (
+            patch.object(app_graph, 'embed', return_value=[0.1] * 384),
+            patch.object(app_graph, 'search', return_value=sym_hits),
+            patch.object(app_aws, '_llm', return_value=_FakeLLM(turn1_answer)),
+        ):
+            turn1_res = client.post(
+                '/api/chat',
+                headers=user_headers,
+                json={'question': 'list out all deseases and it symptoms'},
+            )
+        assert turn1_res.status_code == 200, turn1_res.text
+        turn1_body = turn1_res.json()
+        assert turn1_body['status'] == 'answered', turn1_body
+        turn1_conv_id = turn1_body['conversation_id']
+        conv_ids.append(turn1_conv_id)
+
+        captured_prompts: list[str] = []
+
+        class _CapturingLLM:
+            def __init__(self, reply_text: str) -> None:
+                self._reply = reply_text
+                self.chat = SimpleNamespace(
+                    completions=SimpleNamespace(create=self._create)
+                )
+
+            def _create(self, **kwargs):
+                for msg in kwargs.get('messages', []):
+                    if msg.get('role') == 'user':
+                        captured_prompts.append(msg.get('content', ''))
+                return SimpleNamespace(
+                    choices=[SimpleNamespace(message=SimpleNamespace(content=self._reply))]
+                )
+
+        prior_email_draft = json.dumps({
+            'subject': '**Diseases and Their Symptoms** [1]',
+            'body': (
+                'Dear Rizwan,\n\n'
+                '**Diseases and their reported symptoms**\n\n'
+                '| Disease | Symptoms described in the evidence |\n'
+                '|---------|------------------------------------|\n'
+                '| **Ulcerative Colitis** | Bloody diarrhea, abdominal pain [1]. |\n'
+                '| **Celiac Disease** | Diarrhea, bloating [1]. |\n'
+                '| **Type 2 Diabetes** | Increased thirst [1]. |\n\n'
+                '*The list above includes all diseases.*\n\n'
+                'Best regards,\nRiz AI'
+            ),
+        })
+        with (
+            patch.object(
+                supervisor,
+                '_llm_supervisor_classify',
+                return_value={
+                    'agent': 'email_agent',
+                    'recipient_email': 'rizwanurahman321@gmail.com',
+                    'document_title': None,
+                    'content_query': 'above message',
+                    'subject_hint': 'Diseases and Their Symptoms',
+                    'use_prior_answer': True,
+                },
+            ),
+            patch.object(app_aws, 'embed', return_value=[0.1] * 384),
+            patch.object(app_vector, 'search', return_value=ai_hits) as search_mock,
+            patch.object(app_aws, '_llm', return_value=_CapturingLLM(prior_email_draft)),
+        ):
+            turn2_res = client.post(
+                '/api/chat',
+                headers=user_headers,
+                json={
+                    'question': 'send above message to rizwanurahman321@gmail.com email',
+                    'conversation_id': turn1_conv_id,
+                },
+            )
+        assert turn2_res.status_code == 200, turn2_res.text
+        turn2_body = turn2_res.json()
+        assert turn2_body['status'] == 'pending_approval', turn2_body
+        assert search_mock.call_count == 0, 'Prior-answer email should not run blind vector search'
+        assert turn2_body['action_payload']['to'] == 'rizwanurahman321@gmail.com'
+        assert turn2_body['action_payload']['document_title'] == 'symptoms.pdf'
+        assert 'Ulcerative Colitis' in turn2_body['action_payload']['body']
+        assert '• Ulcerative Colitis:' in turn2_body['action_payload']['body']
+        assert '**' not in turn2_body['action_payload']['body']
+        assert '|---' not in turn2_body['action_payload']['body']
+        assert '[1]' not in turn2_body['action_payload']['body']
+        assert '**' not in turn2_body['action_payload']['subject']
+        assert '[1]' not in turn2_body['action_payload']['subject']
+        assert 'AI Applications Course Notes' not in turn2_body['action_payload']['subject']
+        assert 'AI Applications Course Notes' not in turn2_body['action_payload']['body']
+        assert any('Ulcerative Colitis' in p for p in captured_prompts)
+
+        # 9. Empty conversation "send above message" returns helpful no_evidence message without vector search
+        with (
+            patch.object(
+                supervisor,
+                '_llm_supervisor_classify',
+                return_value={
+                    'agent': 'email_agent',
+                    'recipient_email': 'rizwanurahman321@gmail.com',
+                    'document_title': None,
+                    'content_query': 'above message',
+                    'subject_hint': 'Shared Response',
+                    'use_prior_answer': True,
+                },
+            ),
+            patch.object(app_vector, 'search', return_value=ai_hits) as empty_search_mock,
+        ):
+            empty_res = client.post(
+                '/api/chat',
+                headers=user_headers,
+                json={'question': 'send above message to rizwanurahman321@gmail.com email'},
+            )
+        assert empty_res.status_code == 200, empty_res.text
+        empty_body = empty_res.json()
+        assert empty_body['status'] == 'no_evidence', empty_body
+        assert 'no previous response' in empty_body['answer'].lower()
+        assert empty_search_mock.call_count == 0
+        conv_ids.append(empty_body['conversation_id'])
 
         print('ALL EMAIL AGENT & HYBRID SUPERVISOR CHECKS PASSED!')
     finally:

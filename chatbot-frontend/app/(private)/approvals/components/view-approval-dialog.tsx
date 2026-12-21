@@ -16,6 +16,8 @@ import { ScrollArea } from "@components/ui/scroll-area";
 import { APPROVAL_STATUS_META, APPROVAL_TRIGGER_META } from "@data";
 import { formatDateTime } from "@lib/utils";
 
+import EmailBodyPreview from "./email-body-preview";
+
 type ViewApprovalDialogProps = {
   approval: ApprovalItem | null;
   open: boolean;
@@ -45,7 +47,7 @@ const ViewApprovalDialog = ({
       <DialogContent
         onOpenAutoFocus={(e) => e.preventDefault()}
         aria-label="View Approval Dialog"
-        className="max-w-xl"
+        className="sm:max-w-2xl"
       >
         <DialogHeader>
           <DialogTitle>Approval request details</DialogTitle>
@@ -55,7 +57,7 @@ const ViewApprovalDialog = ({
         </DialogHeader>
 
         {approval && (
-          <ScrollArea className="max-h-96 w-full">
+          <ScrollArea className="max-h-[75vh] w-full">
             <div className="space-y-4 p-1 text-sm">
               <div className="space-y-3 rounded-xl border border-border/70 bg-muted/30 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -166,11 +168,7 @@ const ViewApprovalDialog = ({
                       <p className="text-destructive">Error: {emailPayload.error}</p>
                     )}
                   </div>
-                  {emailPayload.body && (
-                    <div className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg border border-border/60 bg-background/80 p-2.5 leading-relaxed text-foreground">
-                      {emailPayload.body}
-                    </div>
-                  )}
+                  {emailPayload.body && <EmailBodyPreview body={emailPayload.body} />}
                 </div>
               )}
 

@@ -37,6 +37,8 @@ import { APPROVAL_TRIGGER_META } from "@data";
 import { getApiErrorMessage } from "@lib/api-error";
 import axios from "@config/axios";
 
+import EmailBodyPreview from "./email-body-preview";
+
 type UpdateApprovalDialogProps = {
   approval: ApprovalItem | null;
   open: boolean;
@@ -163,7 +165,7 @@ const UpdateApprovalDialog = ({
       <DialogContent
         onOpenAutoFocus={(e) => e.preventDefault()}
         aria-label="Review Approval Request Dialog"
-        className="max-w-xl"
+        className="sm:max-w-2xl"
       >
         <DialogHeader>
           <DialogTitle>Review approval request</DialogTitle>
@@ -183,7 +185,7 @@ const UpdateApprovalDialog = ({
               )}
               className="w-full"
             >
-              <ScrollArea className="max-h-96 w-full">
+              <ScrollArea className="max-h-[75vh] w-full">
                 <div className="space-y-4 p-1">
                   <div className="space-y-2.5 rounded-xl border border-border/70 bg-muted/30 p-4 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -229,9 +231,7 @@ const UpdateApprovalDialog = ({
                           </span>
                         </p>
                       </div>
-                      <div className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg border border-border/60 bg-background/80 p-2.5 leading-relaxed text-foreground">
-                        {emailPayload.body}
-                      </div>
+                      {emailPayload.body && <EmailBodyPreview body={emailPayload.body} />}
                     </div>
                   )}
 

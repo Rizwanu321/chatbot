@@ -423,9 +423,9 @@ def _validate_selected_document(p: Principal, document_id: uuid.UUID | None) -> 
         raise HTTPException(400, f"Selected document is not ready yet (status: {doc['status']}).")
 
 
-def _handle_email_route(p: Principal, body: Ask, route) -> dict:
+def _handle_email_route(p: Principal, body: Ask, route, prior: list[dict] | None = None) -> dict:
     email_rate_limiter.check_and_record(p.tenant, p.subject)
-    draft_res = draft_email_action(p, body.question, route)
+    draft_res = draft_email_action(p, body.question, route, history=prior)
     conversation_id = ensure_conversation(p.tenant, p.subject, body.conversation_id, body.question)
     draft_status = draft_res['status']
 
@@ -705,15 +705,17 @@ def ask(body: Ask, p: Principal = Depends(get_current_principal)):
         return _handle_input_guardrail(p, body, reason)
     _validate_selected_document(p, body.document_id)
 
+    prior = history(p.tenant, p.subject, body.conversation_id) if body.conversation_id else []
     route = route_request(
         p,
         body.question,
         explicit_document_id=body.document_id,
         hitl_enabled=settings().hitl_enabled,
+        history=prior,
     )
 
     if route.agent == 'email_agent':
-        return _handle_email_route(p, body, route)
+        return _handle_email_route(p, body, route, prior=prior)
 
     if route.requires_approval and route.trigger_reason:
         return _handle_approval_route(p, body, route)
@@ -742,7 +744,6 @@ def ask(body: Ask, p: Principal = Depends(get_current_principal)):
             'message_id': assistant_msg_id,
         }
 
-    prior = history(p.tenant, p.subject, conversation_id)
     effective_doc_id = body.document_id or (uuid.UUID(route.document_id) if route.document_id else None)
     if route.agent == 'summary_agent':
         result = chat(p, body.question, prior, effective_doc_id, route=route)
@@ -766,16 +767,18 @@ def ask_stream(body: Ask, p: Principal = Depends(get_current_principal)):
                 return
 
             yield _sse_event('status', {'stage': 'routing', 'label': 'Analyzing your request...'})
+            prior = history(p.tenant, p.subject, body.conversation_id) if body.conversation_id else []
             route = route_request(
                 p,
                 body.question,
                 explicit_document_id=body.document_id,
                 hitl_enabled=settings().hitl_enabled,
+                history=prior,
             )
 
             if route.agent == 'email_agent':
                 yield _sse_event('status', {'stage': 'drafting_email', 'label': 'Drafting email from your documents...'})
-                yield _sse_event('done', _handle_email_route(p, body, route))
+                yield _sse_event('done', _handle_email_route(p, body, route, prior=prior))
                 return
 
             if route.requires_approval and route.trigger_reason:
@@ -809,7 +812,6 @@ def ask_stream(body: Ask, p: Principal = Depends(get_current_principal)):
                 })
                 return
 
-            prior = history(p.tenant, p.subject, conversation_id)
             effective_doc_id = body.document_id or (uuid.UUID(route.document_id) if route.document_id else None)
             final_result: dict | None = None
 

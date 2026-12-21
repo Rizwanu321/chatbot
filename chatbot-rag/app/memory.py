@@ -58,15 +58,46 @@ def ensure_conversation(
 def history(tenant: str, user_id: str, conversation_id: uuid.UUID) -> list[dict]:
     with connection() as conn:
         rows = conn.execute(
-            """SELECT role, content FROM (
-                SELECT id, role, content, created_at FROM chat_messages
-                WHERE tenant_id=%s AND user_id=%s AND conversation_id=%s
-                  AND status NOT IN ('guardrail_blocked', 'pending_approval', 'approval_rejected')
-                ORDER BY id DESC LIMIT %s
-            ) recent ORDER BY id ASC""",
+            """SELECT role, content,
+                      COALESCE(sources, '[]'::jsonb) AS sources,
+                      COALESCE(status, 'answered') AS status
+               FROM (
+                   SELECT id, role, content, sources, status, created_at FROM chat_messages
+                   WHERE tenant_id=%s AND user_id=%s AND conversation_id=%s
+                     AND status NOT IN ('guardrail_blocked', 'pending_approval', 'approval_rejected')
+                   ORDER BY id DESC LIMIT %s
+               ) recent ORDER BY id ASC""",
             (tenant, user_id, conversation_id, settings().memory_turns * 2),
         ).fetchall()
     return rows
+
+
+def last_grounded_turn(history_rows: list[dict] | None) -> dict | None:
+    """Return the most recent grounded assistant response with its user question and sources."""
+    rows = history_rows or []
+    for idx in range(len(rows) - 1, -1, -1):
+        row = rows[idx]
+        if row.get('role') != 'assistant':
+            continue
+        if (row.get('status') or 'answered') != 'answered':
+            continue
+        assistant_content = (row.get('content') or '').strip()
+        if not assistant_content:
+            continue
+
+        user_question = None
+        for prev_idx in range(idx - 1, -1, -1):
+            prev = rows[prev_idx]
+            if prev.get('role') == 'user':
+                user_question = (prev.get('content') or '').strip() or None
+                break
+
+        return {
+            'user_question': user_question,
+            'assistant_answer': assistant_content,
+            'sources': list(row.get('sources') or []),
+        }
+    return None
 
 
 def save_turn(

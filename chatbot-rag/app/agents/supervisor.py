@@ -14,6 +14,7 @@ from app.agents.resolver import (
 )
 from app.approvals import classify_approval_action
 from app.config import settings
+from app.memory import last_grounded_turn
 
 log = logging.getLogger(__name__)
 
@@ -48,6 +49,26 @@ _SUMMARY_INTENT_RE = re.compile(
     r'give\s+(?:me\s+)?an?\s+(?:summary|overview)|what\s+is\s+this\s+(?:document|pdf|file)\s+about)\b',
     re.I,
 )
+_PRIOR_ANSWER_REF_RE = re.compile(
+    r'\b(?:(?:the\s+)?(?:above|previous|prior|last|earlier)\s+'
+    r'(?:message|msg|answer|response|reply|output|result|list|table|summary|details|info|information|content|text)'
+    r'|(?:this|that)\s+(?:message|msg|answer|response|reply|list|table|result))\b',
+    re.I,
+)
+_BARE_PRONOUN_REF_RE = re.compile(
+    r'^(?:the\s+)?(?:it|that|this|above|previous|prior|last|same)(?:\s+one)?$',
+    re.I,
+)
+_PURE_PRIOR_MESSAGE_QUERY_RE = re.compile(
+    r'^(?:the\s+)?(?:(?:above|previous|prior|last|earlier|this|that)\s+'
+    r'(?:message|msg|answer|response|reply|output|result|list|table|summary|details|content|text)'
+    r'|it|that|this|above|previous|same)$',
+    re.I,
+)
+_DEICTIC_SUBJECT_RE = re.compile(
+    r'\b(?:above|previous|prior|last|this|that)\s+(?:message|msg|answer|response|reply|output|result)\b',
+    re.I,
+)
 
 
 @dataclass(frozen=True)
@@ -61,6 +82,8 @@ class RouteDecision:
     missing_requested_filename: str | None = None
     content_query: str | None = None
     subject_hint: str | None = None
+    use_prior_answer: bool = False
+    missing_prior_answer: bool = False
     routed_by: Literal['fast_path', 'deterministic_policy', 'llm_supervisor'] = 'fast_path'
 
 
@@ -80,13 +103,62 @@ def strip_email_command(
         text,
         flags=re.I,
     )
-    text = re.sub(r'\s*(?:via|by)\s+email\s*$', '', text, flags=re.I)
+    text = re.sub(r'\s*(?:(?:via|by|on|in|through|over)\s+)?(?:e-?mail|mail)\s*$', '', text, flags=re.I)
     text = ' '.join(text.split()).strip(' .,:;')
     if text:
         return text
     if doc_title:
         return f'Summarize {doc_title}'
     return 'Summarize the relevant uploaded document'
+
+
+def is_referential_email_command(question: str, recipient_email: str | None = None) -> bool:
+    """Return True if an email command refers to the previous assistant response."""
+    if _PRIOR_ANSWER_REF_RE.search(question or ''):
+        return True
+    stripped = strip_email_command(question, recipient_email=recipient_email)
+    return bool(_BARE_PRONOUN_REF_RE.fullmatch(stripped))
+
+
+def _format_history_for_supervisor(history: list[dict] | None) -> str:
+    if not history:
+        return '(none)'
+    lines: list[str] = []
+    for row in history[-4:]:
+        role = str(row.get('role') or 'user').upper()
+        content = (row.get('content') or '').strip()[:500]
+        src_suffix = ''
+        if row.get('role') == 'assistant':
+            titles: list[str] = []
+            for src in (row.get('sources') or []):
+                title = str(src.get('title') or '').strip()
+                if title and title not in titles:
+                    titles.append(title)
+            if titles:
+                src_suffix = f" [Sources: {', '.join(titles)}]"
+        lines.append(f'{role}: {content}{src_suffix}')
+    return '\n'.join(lines) or '(none)'
+
+
+def _resolve_doc_from_prior_sources(prior_turn: dict | None, ready_docs: list[dict]) -> dict | None:
+    if not prior_turn or not ready_docs:
+        return None
+    by_id = {d['id']: d for d in ready_docs}
+    by_title = {d['title'].strip().lower(): d for d in ready_docs}
+    matched: list[dict] = []
+    seen_ids: set[str] = set()
+    for src in (prior_turn.get('sources') or []):
+        doc = None
+        raw_id = str(src.get('document_id') or '').strip()
+        raw_title = str(src.get('title') or '').strip().lower()
+        if raw_id and raw_id in by_id:
+            doc = by_id[raw_id]
+        elif raw_title and raw_title in by_title:
+            doc = by_title[raw_title]
+        if doc and doc['id'] not in seen_ids:
+            seen_ids.add(doc['id'])
+            matched.append(doc)
+    return matched[0] if matched else None
 
 
 def _parse_json_object(raw: str) -> dict | None:
@@ -110,16 +182,21 @@ def _parse_json_object(raw: str) -> dict | None:
             return None
 
 
-def _llm_supervisor_classify(question: str, ready_titles: list[str]) -> dict | None:
+def _llm_supervisor_classify(
+    question: str,
+    ready_titles: list[str],
+    history: list[dict] | None = None,
+) -> dict | None:
     """Ask the LLM Supervisor to choose the best agent and extract structured parameters."""
     if not settings().groq_api_key.strip():
         return None
 
     titles_block = '\n'.join(f'- {t}' for t in ready_titles[:25]) or '(none)'
+    history_block = _format_history_for_supervisor(history)
     system = (
         'You are a strict enterprise supervisor router. Choose the single best agent for the user request '
         'and return ONLY a JSON object with keys: '
-        '"agent", "recipient_email", "document_title", "content_query", "subject_hint".\n'
+        '"agent", "recipient_email", "document_title", "content_query", "subject_hint", "use_prior_answer".\n'
         'Allowed agents:\n'
         '- "rag_qa": answering specific questions or explaining policies/details inside chat.\n'
         '- "summary_agent": summarizing an entire document, multiple uploaded documents, or giving key takeaways/overviews inside chat.\n'
@@ -129,11 +206,17 @@ def _llm_supervisor_classify(question: str, ready_titles: list[str]) -> dict | N
         '- "policy_agent": when the user asks to update, edit, or modify company policies or rules.\n'
         'Rules:\n'
         '1. Informational questions ABOUT sending emails or policies (e.g. "What does the PDF say about sending emails?") MUST use "rag_qa".\n'
-        '2. Set "document_title" to the exact matching title from AVAILABLE DOCUMENTS if referenced, else null.\n'
-        '3. For "email_agent", set "content_query" to what content should be extracted/summarized (without the send command), and "subject_hint" to a concise email subject.\n'
-        '4. Output valid JSON only, with no markdown or extra commentary.'
+        '2. Set "document_title" to the exact matching title from AVAILABLE DOCUMENTS if referenced (directly or via PRIOR CONVERSATION), else null.\n'
+        '3. Set "use_prior_answer": true ONLY for "email_agent" when the user is asking to email, forward, or share the previous assistant response/list/answer from PRIOR CONVERSATION (including sending all of it or a subset of it).\n'
+        '4. Set "use_prior_answer": false when the user wants fresh retrieval from a document/topic not already answered in the prior assistant turn; if they refer to a document from PRIOR CONVERSATION (e.g. "that PDF", "it"), set "document_title" to its exact title and rewrite "content_query" as a self-contained query.\n'
+        '5. For "email_agent", set "subject_hint" to a concise, specific subject describing the actual topic (never "Summary of above message").\n'
+        '6. Output valid JSON only, with no markdown or extra commentary.'
     )
-    user_msg = f'AVAILABLE DOCUMENTS:\n{titles_block}\n\nUSER REQUEST:\n{question}'
+    user_msg = (
+        f'AVAILABLE DOCUMENTS:\n{titles_block}\n\n'
+        f'PRIOR CONVERSATION:\n{history_block}\n\n'
+        f'USER REQUEST:\n{question}'
+    )
     s = settings()
     kwargs = {}
     if 'gpt-oss' in s.groq_chat_model:
@@ -143,7 +226,7 @@ def _llm_supervisor_classify(question: str, ready_titles: list[str]) -> dict | N
         resp = app_aws._llm().chat.completions.create(
             model=s.groq_chat_model,
             temperature=0.0,
-            max_completion_tokens=300,
+            max_completion_tokens=600,
             messages=[
                 {'role': 'system', 'content': system},
                 {'role': 'user', 'content': user_msg},
@@ -162,6 +245,7 @@ def route_request(
     question: str,
     explicit_document_id: uuid.UUID | str | None = None,
     hitl_enabled: bool = True,
+    history: list[dict] | None = None,
 ) -> RouteDecision:
     """Route a chat request using deterministic policy gates + LLM Supervisor."""
     ready_docs = list_ready_documents(principal.tenant, principal.subject)
@@ -217,7 +301,7 @@ def route_request(
         )
 
     # Hybrid LLM Supervisor path for email/share cues or ambiguous action requests.
-    llm_data = _llm_supervisor_classify(question, [d['title'] for d in ready_docs])
+    llm_data = _llm_supervisor_classify(question, [d['title'] for d in ready_docs], history=history)
     valid_agents = {'rag_qa', 'summary_agent', 'email_agent', 'export_agent', 'delete_agent', 'policy_agent'}
     llm_agent = llm_data.get('agent') if llm_data else None
     routed_by: Literal['fast_path', 'deterministic_policy', 'llm_supervisor'] = 'deterministic_policy'
@@ -242,16 +326,6 @@ def route_request(
         else:
             agent = 'rag_qa'
 
-    hinted_title = llm_data.get('document_title') if isinstance(llm_data, dict) else None
-    doc = resolve_document_for_user(
-        principal.tenant,
-        principal.subject,
-        question,
-        explicit_document_id=explicit_document_id,
-        hinted_title=hinted_title if isinstance(hinted_title, str) else None,
-        ready_docs=ready_docs,
-    )
-
     # Only accept a recipient that appears literally in the user's message (never an LLM-hallucinated address).
     recipient_email = None
     if isinstance(llm_data, dict) and isinstance(llm_data.get('recipient_email'), str):
@@ -260,6 +334,40 @@ def route_request(
             recipient_email = literal_by_lower[candidate.lower()]
     if not recipient_email:
         recipient_email = detected_email
+
+    prior_turn = last_grounded_turn(history)
+    explicit_doc_in_question = resolve_document_for_user(
+        principal.tenant,
+        principal.subject,
+        question,
+        explicit_document_id=explicit_document_id,
+        hinted_title=None,
+        ready_docs=ready_docs,
+    )
+    referential_cmd = is_referential_email_command(question, recipient_email)
+    llm_use_prior = bool(llm_data.get('use_prior_answer')) if isinstance(llm_data, dict) else False
+
+    use_prior_answer = False
+    missing_prior_answer = False
+    doc = None
+
+    if agent == 'email_agent' and (referential_cmd or llm_use_prior) and explicit_doc_in_question is None and not mentioned_file:
+        if prior_turn is not None:
+            use_prior_answer = True
+            doc = _resolve_doc_from_prior_sources(prior_turn, ready_docs)
+        elif referential_cmd:
+            missing_prior_answer = True
+
+    if doc is None:
+        hinted_title = None if use_prior_answer else (llm_data.get('document_title') if isinstance(llm_data, dict) else None)
+        doc = resolve_document_for_user(
+            principal.tenant,
+            principal.subject,
+            question,
+            explicit_document_id=explicit_document_id,
+            hinted_title=hinted_title if isinstance(hinted_title, str) else None,
+            ready_docs=ready_docs,
+        )
 
     trigger_reason = AGENT_TO_TRIGGER.get(agent)
     if agent == 'email_agent':
@@ -272,17 +380,31 @@ def route_request(
     subject_hint = None
     if agent == 'email_agent':
         raw_cq = llm_data.get('content_query') if isinstance(llm_data, dict) else None
-        content_query = (
-            raw_cq.strip()
-            if isinstance(raw_cq, str) and raw_cq.strip()
-            else strip_email_command(question, recipient_email, doc_title)
-        )
+        stripped_cq = strip_email_command(question, recipient_email, doc_title)
+        if use_prior_answer and prior_turn:
+            candidate_cq = raw_cq.strip() if isinstance(raw_cq, str) and raw_cq.strip() else stripped_cq
+            if _PURE_PRIOR_MESSAGE_QUERY_RE.fullmatch(stripped_cq) or _DEICTIC_SUBJECT_RE.search(candidate_cq):
+                content_query = prior_turn.get('user_question') or candidate_cq
+            else:
+                content_query = candidate_cq
+        else:
+            content_query = (
+                raw_cq.strip()
+                if isinstance(raw_cq, str) and raw_cq.strip()
+                else stripped_cq
+            )
+
         raw_subj = llm_data.get('subject_hint') if isinstance(llm_data, dict) else None
-        subject_hint = (
-            raw_subj.strip()
-            if isinstance(raw_subj, str) and raw_subj.strip()
-            else (f'Summary of {doc_title}' if doc_title else 'Document Summary from Riz AI')
-        )
+        clean_subj = raw_subj.strip() if isinstance(raw_subj, str) else ''
+        if clean_subj and not (use_prior_answer and _DEICTIC_SUBJECT_RE.search(clean_subj)):
+            subject_hint = clean_subj
+        elif use_prior_answer and prior_turn and prior_turn.get('user_question'):
+            topic_snippet = ' '.join(prior_turn['user_question'].split())[:70]
+            subject_hint = f'Information from {doc_title}' if (doc_title and not topic_snippet) else (topic_snippet or (f'Information from {doc_title}' if doc_title else 'Shared Response from Riz AI'))
+        elif doc_title:
+            subject_hint = f'Information from {doc_title}' if use_prior_answer else f'Summary of {doc_title}'
+        else:
+            subject_hint = 'Shared Response from Riz AI' if use_prior_answer else 'Document Summary from Riz AI'
 
     return RouteDecision(
         agent=agent,
@@ -296,5 +418,7 @@ def route_request(
         ),
         content_query=content_query,
         subject_hint=subject_hint,
+        use_prior_answer=use_prior_answer,
+        missing_prior_answer=missing_prior_answer,
         routed_by=routed_by,
     )
