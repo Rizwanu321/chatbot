@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Riz AI · Enterprise Knowledge Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/styles.css?v=ui-v2">
+</head>
+
+<body>
+    <div class="shell" id="appShell">
+        <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+            <div class="sidebar-top">
+                <div class="brand">
+                    <div class="brand-mark" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                            <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"
+                                fill="currentColor" />
+                        </svg>
+                    </div>
+                    <div class="brand-text">
+                        <span class="brand-name">RIZ AI</span>
+                        <span class="brand-sub">Enterprise RAG</span>
+                    </div>
+                </div>
+                <button type="button" class="icon-btn mobile-only" id="closeSidebar" aria-label="Close sidebar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round">
+                        <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <button type="button" id="newChat" class="new-chat-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round">
+                    <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span>New conversation</span>
+            </button>
+
+            <div class="sidebar-section">
+                <div class="eyebrow">WORKSPACE</div>
+                <nav class="nav-list">
+                    <button type="button" class="nav active" id="chatTab">
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                            </svg>
+                        </span>
+                        <span class="nav-label">Knowledge chat</span>
+                    </button>
+
+                    <button type="button" class="nav" id="docsTab">
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <line x1="16" y1="13" x2="8" y2="13" />
+                                <line x1="16" y1="17" x2="8" y2="17" />
+                            </svg>
+                        </span>
+                        <span class="nav-label">Documents</span>
+                        <span class="nav-badge hidden" id="docsBadge">0</span>
+                    </button>
+
+                    <button type="button" class="nav" id="approvalTab">
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 11l3 3L22 4" />
+                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                            </svg>
+                        </span>
+                        <span class="nav-label">Approvals</span>
+                        <span class="nav-badge nav-badge-warn hidden" id="approvalsBadge">0</span>
+                    </button>
+
+                    <button type="button" class="nav" id="adminTab">
+                        <span class="nav-icon" aria-hidden="true">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="18" y1="20" x2="18" y2="10" />
+                                <line x1="12" y1="20" x2="12" y2="4" />
+                                <line x1="6" y1="20" x2="6" y2="14" />
+                            </svg>
+                        </span>
+                        <span class="nav-label">Metrics &amp; Guardrails</span>
+                    </button>
+                </nav>
+            </div>
+
+            <div class="sidebar-section sidebar-history">
+                <div class="eyebrow">RECENT CHATS</div>
+                <div class="history-list" id="conversationList">
+                    <div class="history-empty">No recent conversations yet</div>
+                </div>
+            </div>
+
+            <div class="sidebottom">
+                <div class="workspace-card">
+                    <div class="workspace-avatar" aria-hidden="true">AW</div>
+                    <div class="workspace-meta">
+                        <div class="workspace-title">Single-workspace demo</div>
+                        <div class="workspace-sub">
+                            <span class="status-dot"></span>
+                            <span>{{ region or 'AWS' }} · No login</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="workspace">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="icon-btn mobile-only" id="openSidebar" aria-label="Open sidebar">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round">
+                            <line x1="3" y1="6" x2="21" y2="6" />
+                            <line x1="3" y1="12" x2="21" y2="12" />
+                            <line x1="3" y1="18" x2="21" y2="18" />
+                        </svg>
+                    </button>
+                    <div class="topbar-titles">
+                        <span class="topbar-crumb" id="crumb">WORKSPACE / KNOWLEDGE</span>
+                        <h1 id="heading">Ask your organization's knowledge</h1>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <div class="pill" title="Connected AWS Region">
+                        <span class="pill-dot"></span>
+                        <span>AWS · {{ region or 'cloud' }}</span>
+                    </div>
+                </div>
+            </header>
+
+            <main class="content">
+                <!-- Chat View -->
+                <section id="chatView" class="chat-view">
+                    <div class="chat-scroll" id="chatScroll">
+                        <div class="chat-container">
+                            <!-- Empty State / Hero -->
+                            <div class="hero" id="chatHero">
+                                <div class="hero-emblem" aria-hidden="true">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                                        <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"
+                                            fill="currentColor" />
+                                    </svg>
+                                </div>
+                                <h2>What can I help you find?</h2>
+                                <p>Ask questions about your approved documents. Every answer is grounded in source
+                                    evidence and protected by enterprise guardrails.</p>
+                                <div class="suggestions">
+                                    <button type="button" class="suggestion-card"
+                                        data-q="What is our leave policy?">
+                                        <span class="suggestion-title">Leave policy</span>
+                                        <span class="suggestion-desc">PTO, sick days, and approval rules</span>
+                                    </button>
+                                    <button type="button" class="suggestion-card"
+                                        data-q="Summarize the onboarding process">
+                                        <span class="suggestion-title">Onboarding process</span>
+                                        <span class="suggestion-desc">Key milestones and first-week checklist</span>
+                                    </button>
+                                    <button type="button" class="suggestion-card"
+                                        data-q="What are the IT security rules?">
+                                        <span class="suggestion-title">IT security rules</span>
+                                        <span class="suggestion-desc">Access, credentials, and compliance</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Messages Thread -->
+                            <div id="messages" class="messages-thread" aria-live="polite"></div>
+                        </div>
+                    </div>
+
+                    <!-- Docked Composer -->
+                    <div class="composer-dock">
+                        <div class="composer-inner">
+                            <form id="chatForm" class="composer">
+                                <textarea id="question" rows="1"
+                                    placeholder="Ask a question about company knowledge..." required></textarea>
+                                <div class="composer-actions">
+                                    <button type="submit" id="sendBtn" class="send-btn" aria-label="Send message">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                                            stroke-linejoin="round">
+                                            <line x1="22" y1="2" x2="11" y2="13" />
+                                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                                        </svg>
+                                        <span>Send</span>
+                                    </button>
+                                </div>
+                            </form>
+                            <div class="composer-footer">
+                                <span class="hint">Answers are generated from indexed documents. Verify cited passages
+                                    before taking action.</span>
+                                <span class="kbd-hint">Enter to send · Shift+Enter for new line</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Documents View -->
+                <section id="docsView" class="page-view hidden">
+                    <div class="page-inner">
+                        <div class="section-header">
+                            <div>
+                                <h2>Knowledge library</h2>
+                                <p>Upload approved PDF, DOCX, TXT, or Markdown files to index into the workspace. Use
+                                    non-sensitive demo documents only.</p>
+                            </div>
+                            <button type="button" class="btn-secondary" id="refreshDocs">Refresh</button>
+                        </div>
+
+                        <form id="uploadForm" class="upload-zone">
+                            <label for="file" class="dropzone" id="dropzone">
+                                <input id="file" type="file" accept=".pdf,.docx,.txt,.md" required>
+                                <div class="dropzone-icon" aria-hidden="true">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                        <polyline points="17 8 12 3 7 8" />
+                                        <line x1="12" y1="3" x2="12" y2="15" />
+                                    </svg>
+                                </div>
+                                <div class="dropzone-text">
+                                    <strong id="fileLabel">Click to choose a document or drag and drop</strong>
+                                    <span>PDF, DOCX, TXT, MD · Maximum 10 MB</span>
+                                </div>
+                            </label>
+                            <button type="submit" id="uploadBtn" class="btn-primary">Upload &amp; Index</button>
+                        </form>
+
+                        <div class="card-panel">
+                            <div class="card-panel-header">
+                                <h3>Indexed documents</h3>
+                                <span class="muted-meta" id="docsCount">Loading...</span>
+                            </div>
+                            <div id="docs" class="docs-list"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Approvals View -->
+                <section id="approvalView" class="page-view hidden">
+                    <div class="page-inner">
+                        <div class="section-header">
+                            <div>
+                                <h2>Human-in-the-loop approvals</h2>
+                                <p>Review pending sensitive requests. Approving records a decision only; no document is
+                                    deleted or exported automatically.</p>
+                            </div>
+                            <button type="button" class="btn-secondary" id="refreshApprovals">Refresh</button>
+                        </div>
+                        <div id="approvalSummary" class="summary-bar" role="status"></div>
+                        <div id="approvalList" class="approval-list" aria-live="polite"></div>
+                    </div>
+                </section>
+
+                <!-- Admin / Metrics View -->
+                <section id="adminView" class="page-view hidden">
+                    <div class="page-inner">
+                        <div class="section-header">
+                            <div>
+                                <h2>Operational overview</h2>
+                                <p>Live document indexing status, user feedback signals, and deterministic guardrail
+                                    telemetry.</p>
+                            </div>
+                            <button type="button" class="btn-secondary" id="refreshMetrics">Refresh</button>
+                        </div>
+
+                        <div id="metricsCards" class="metrics-grid"></div>
+
+                        <div class="raw-metrics-grid">
+                            <details class="card-panel raw-panel" open>
+                                <summary class="card-panel-header">
+                                    <h3>Workspace metrics (JSON)</h3>
+                                </summary>
+                                <pre id="metrics">Loading metrics...</pre>
+                            </details>
+                            <details class="card-panel raw-panel" open>
+                                <summary class="card-panel-header">
+                                    <h3>Guardrail events (JSON)</h3>
+                                </summary>
+                                <pre id="guardrailMetrics">Loading guardrail metrics...</pre>
+                            </details>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/js/app.js?v=ui-v2"></script>
+</body>
+
+</html>

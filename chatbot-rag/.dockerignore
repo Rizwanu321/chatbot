@@ -1,0 +1,10 @@
+.venv
+models
+.env
+**/__pycache__
+test
+.git
+*.session.sql
+.vscode
+hf-space
+docs

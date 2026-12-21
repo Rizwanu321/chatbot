@@ -1,0 +1,94 @@
+name: Deploy Backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "chatbot-rag/**"
+      - ".github/workflows/deploy-backend.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Migrate DB & Deploy to Hugging Face Space
+    needs: ci
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install migration dependencies
+        run: pip install "psycopg[binary]==3.2.6" python-dotenv
+
+      - name: Run database schema migration
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python chatbot-rag/scripts/init_db.py
+
+      - name: Push backend to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          set -euo pipefail
+          if [ -z "${HF_SPACE}" ]; then
+            echo "::error::Repository variable HF_SPACE is not set (e.g. owner/space-name)."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/space"
+          rsync -a \
+            --exclude '.venv' \
+            --exclude 'models' \
+            --exclude '.env' \
+            --exclude '__pycache__' \
+            --exclude 'test' \
+            --exclude 'hf-space' \
+            --exclude '*.session.sql' \
+            --exclude '.vscode' \
+            chatbot-rag/ "$RUNNER_TEMP/space/"
+          cp chatbot-rag/hf-space/README.md "$RUNNER_TEMP/space/README.md"
+          cd "$RUNNER_TEMP/space"
+          git init -b main
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Deploy ${GITHUB_SHA}"
+          git push --force "https://hf:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" main
+
+      - name: Wait for backend health check
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BACKEND_URL}" ]; then
+            echo "::error::Repository variable BACKEND_URL is not set."
+            exit 1
+          fi
+          URL="${BACKEND_URL%/}/health/live"
+          echo "Polling ${URL} for up to 20 minutes..."
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 15 "${URL}" >/dev/null; then
+              echo "Backend is healthy (attempt ${i}/60)."
+              exit 0
+            fi
+            echo "Attempt ${i}/60 not ready yet; sleeping 20s..."
+            sleep 20
+          done
+          echo "::error::Timed out waiting for ${URL} to become healthy."
+          exit 1
