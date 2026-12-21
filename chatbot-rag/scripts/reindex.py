@@ -6,7 +6,7 @@ Usage (from chatbot-rag/):
     python scripts/reindex.py [--dry-run]
 
 Environment variables override .env, for example:
-    EMBED_PROVIDER=pinecone EMBED_DIM=1024 PINECONE_INDEX_NAME=chatbot-rag-e5 python scripts/reindex.py
+    EMBED_PROVIDER=pinecone PINECONE_EMBED_MODEL=multilingual-e5-large EMBED_DIM=1024 PINECONE_INDEX_NAME=chatbot-rag-e5 python scripts/reindex.py
 """
 import argparse
 import sys

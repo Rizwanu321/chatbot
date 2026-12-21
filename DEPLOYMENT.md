@@ -27,7 +27,7 @@ The browser calls `/api/*` on your Vercel domain. Next.js rewrites those request
 
 ## 1. Embeddings (Pinecone-Hosted)
 
-Production uses **Pinecone-hosted embeddings** (`EMBED_PROVIDER=pinecone`, `EMBED_DIM=1024`, model `multilingual-e5-large`) instead of a local ONNX model.
+Production uses **Pinecone-hosted embeddings** (`EMBED_PROVIDER=pinecone`, `PINECONE_EMBED_MODEL=multilingual-e5-large`, `EMBED_DIM=1024`) instead of a local ONNX model.
 
 - **Why:** `fastembed` is imported lazily, so setting `EMBED_PROVIDER=pinecone` keeps the ONNX model out of memory. Backend RAM drops from ~1 GB+ to ~250–350 MB, fitting cleanly inside free 512 MB hosts with faster cold starts and smaller Docker images.
 - **Pinecone Starter (free) limits:** 5M embedding tokens/month per model (roughly ~20k chunks of 1000 chars/month), 2 GB storage, AWS `us-east-1` region. If you hit the quota, the app returns HTTP `503`.
@@ -35,7 +35,7 @@ Production uses **Pinecone-hosted embeddings** (`EMBED_PROVIDER=pinecone`, `EMBE
 
 ### Re-index Existing Documents
 
-After updating `chatbot-rag/.env` to `EMBED_PROVIDER=pinecone`, `EMBED_DIM=1024`, and `PINECONE_INDEX_NAME=chatbot-rag-e5`:
+After updating `chatbot-rag/.env` to `EMBED_PROVIDER=pinecone`, `PINECONE_EMBED_MODEL=multilingual-e5-large`, `EMBED_DIM=1024`, and `PINECONE_INDEX_NAME=chatbot-rag-e5`:
 
 ```bash
 cd chatbot-rag
@@ -68,15 +68,16 @@ The repository includes [render.yaml](./render.yaml) at the root (Render Bluepri
 1. In the [Render Dashboard](https://dashboard.render.com/), click **New → Blueprint** and connect your GitHub repository.
 2. Render reads `render.yaml` and prompts you for the `sync: false` environment variables:
    - `DATABASE_URL` — use the **Internal** PostgreSQL URL from your Render Postgres instance (faster, private network in Oregon).
-   - `GROQ_API_KEY`, `GROQ_CHAT_MODEL`
+   - `GROQ_API_KEY`
    - `PINECONE_API_KEY`
    - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `S3_BUCKET`
    - `CORS_ORIGINS` — `https://<your-vercel-project>.vercel.app`
    - `ADMIN_EMAILS`
    - `RIUS_API_KEY`
-   - `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY`
+   - `EMAIL_PROVIDER`, `EMAIL_FROM`
    - `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`
-   *(Render auto-generates `JWT_SECRET_KEY`, and sets `EMBED_PROVIDER=pinecone`, `EMBED_DIM=1024`, `PINECONE_INDEX_NAME=chatbot-rag-e5`, `COOKIE_SECURE=true`, `COOKIE_SAMESITE=lax`, and `RIUS_SERVICE_NAME=chatbot-rag`.)*
+   *(Optional: if you switch from SMTP to Resend or restrict email domains later, add `RESEND_API_KEY` or `EMAIL_ALLOWED_DOMAINS` manually in the Render Dashboard.)*
+   *(Render auto-generates `JWT_SECRET_KEY`, and pre-configures non-secret defaults in `render.yaml`: `EMBED_PROVIDER=pinecone`, `PINECONE_EMBED_MODEL=multilingual-e5-large`, `EMBED_DIM=1024`, `PINECONE_INDEX_NAME=chatbot-rag-e5`, `PINECONE_CLOUD=aws`, `PINECONE_REGION=us-east-1`, `GROQ_CHAT_MODEL=openai/gpt-oss-20b`, `GROQ_REASONING_EFFORT=low`, `CHAT_MAX_TOKENS=1500`, `CHUNK_CHARS=1000`, `CHUNK_OVERLAP=150`, `MIN_RELEVANCE=0.4`, `HITL_ENABLED=true`, `MEMORY_TURNS=6`, `DEFAULT_TENANT=default-workspace`, `COOKIE_SECURE=true`, `COOKIE_SAMESITE=lax`, `ACCESS_TOKEN_EXPIRE_MINUTES=30`, `REFRESH_TOKEN_EXPIRE_DAYS=7`, `SMTP_PORT=587`, `SMTP_USE_TLS=true`, `EMAIL_REQUIRE_APPROVAL=true`, `EMAIL_ALLOW_SELF_APPROVAL=false`, `EMAIL_MAX_REQUESTS_PER_HOUR=5`, `RIUS_SERVICE_NAME=chatbot-rag`, `RIUS_DISABLED=false`, and `RIUS_CAPTURE_CONTENT=false`.)*
 3. After the service is created:
    - Copy its **Service ID** (`srv-...`) from the service settings/URL.
    - Note its public URL (e.g. `https://chatbot-rag.onrender.com`).

@@ -10,25 +10,71 @@ services:
     healthCheckPath: /health/live
     autoDeployTrigger: off
     envVars:
+      # Embeddings & Vector DB
       - key: EMBED_PROVIDER
         value: pinecone
+      - key: PINECONE_EMBED_MODEL
+        value: multilingual-e5-large
       - key: EMBED_DIM
         value: "1024"
       - key: PINECONE_INDEX_NAME
         value: chatbot-rag-e5
+      - key: PINECONE_CLOUD
+        value: aws
+      - key: PINECONE_REGION
+        value: us-east-1
+      # LLM & RAG defaults
+      - key: GROQ_CHAT_MODEL
+        value: openai/gpt-oss-20b
+      - key: GROQ_REASONING_EFFORT
+        value: low
+      - key: CHAT_MAX_TOKENS
+        value: "1500"
+      - key: CHUNK_CHARS
+        value: "1000"
+      - key: CHUNK_OVERLAP
+        value: "150"
+      - key: MIN_RELEVANCE
+        value: "0.4"
+      - key: HITL_ENABLED
+        value: "true"
+      - key: MEMORY_TURNS
+        value: "6"
+      # Auth & cookies
+      - key: DEFAULT_TENANT
+        value: default-workspace
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAMESITE
         value: lax
-      - key: RIUS_SERVICE_NAME
-        value: chatbot-rag
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "30"
+      - key: REFRESH_TOKEN_EXPIRE_DAYS
+        value: "7"
       - key: JWT_SECRET_KEY
         generateValue: true
+      # Email defaults
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USE_TLS
+        value: "true"
+      - key: EMAIL_REQUIRE_APPROVAL
+        value: "true"
+      - key: EMAIL_ALLOW_SELF_APPROVAL
+        value: "false"
+      - key: EMAIL_MAX_REQUESTS_PER_HOUR
+        value: "5"
+      # Observability defaults
+      - key: RIUS_SERVICE_NAME
+        value: chatbot-rag
+      - key: RIUS_DISABLED
+        value: "false"
+      - key: RIUS_CAPTURE_CONTENT
+        value: "false"
+      # Secrets & environment-specific values (prompted during Blueprint creation)
       - key: DATABASE_URL
         sync: false
       - key: GROQ_API_KEY
-        sync: false
-      - key: GROQ_CHAT_MODEL
         sync: false
       - key: PINECONE_API_KEY
         sync: false
@@ -49,8 +95,6 @@ services:
       - key: EMAIL_PROVIDER
         sync: false
       - key: EMAIL_FROM
-        sync: false
-      - key: RESEND_API_KEY
         sync: false
       - key: SMTP_HOST
         sync: false

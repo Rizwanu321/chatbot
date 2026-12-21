@@ -23,3 +23,6 @@ chatbot-rag/Render PostgreSQL.session.sql
 
 # Editor
 .vscode/
+.vercel
+.env*
+!**/.env.example

@@ -69,6 +69,9 @@ jobs:
           JWT_SECRET_KEY: ci-dummy-secret-0123456789abcdef0123
           RIUS_DISABLED: "true"
           EMAIL_PROVIDER: console
+          EMBED_PROVIDER: pinecone
+          PINECONE_EMBED_MODEL: multilingual-e5-large
+          EMBED_DIM: "1024"
         run: python -c "import app.main"
 
   docker:
