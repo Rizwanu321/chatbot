@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -82,6 +82,12 @@ export function AppShell({ session, children }: AppShellProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const isFullHeightPage = pathname === "/chat" || pathname.startsWith("/chat/");
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [pathname]);
 
   const isAdmin =
     ADMIN_ROLES.some((role: string) => session?.roles?.includes(role)) ?? false;
@@ -134,7 +140,7 @@ export function AppShell({ session, children }: AppShellProps) {
 
       <Separator />
 
-      <nav className="flex-1 space-y-1 p-3">
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
         {visibleItems.map((item) => {
           const Icon = NAV_ICON_MAP[item.icon];
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -182,9 +188,9 @@ export function AppShell({ session, children }: AppShellProps) {
   );
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
-      <aside className="hidden w-64 shrink-0 border-r border-border/70 bg-card/50 lg:block">
-        <div className="sticky top-0 h-screen">{navContent}</div>
+    <div className="flex h-dvh overflow-hidden bg-background text-foreground">
+      <aside className="hidden h-full w-64 shrink-0 border-r border-border/70 bg-card/50 lg:block">
+        {navContent}
       </aside>
 
       {mobileOpen && (
@@ -193,7 +199,7 @@ export function AppShell({ session, children }: AppShellProps) {
             className="fixed inset-0 bg-black/50 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 w-72 border-r border-border bg-card shadow-xl">
+          <aside className="relative z-10 h-full w-72 border-r border-border bg-card shadow-xl">
             <button
               type="button"
               aria-label="Close navigation"
@@ -207,8 +213,8 @@ export function AppShell({ session, children }: AppShellProps) {
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border/70 bg-background/85 px-4 backdrop-blur-md sm:px-6">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="z-30 flex h-16 shrink-0 items-center justify-between border-b border-border/70 bg-background/85 px-4 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-3">
             <Button
               type="button"
@@ -271,7 +277,15 @@ export function AppShell({ session, children }: AppShellProps) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <main
+          ref={mainRef}
+          className={cn(
+            "min-h-0 flex-1 p-4 sm:p-6",
+            isFullHeightPage ? "flex flex-col overflow-hidden" : "overflow-y-auto",
+          )}
+        >
+          {children}
+        </main>
       </div>
     </div>
   );

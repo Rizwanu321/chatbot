@@ -458,10 +458,10 @@ const ChatWorkspace = ({
   };
 
   return (
-    <div className="flex h-[calc(100dvh-6rem)] gap-4 sm:h-[calc(100dvh-7rem)]">
+    <div className="flex min-h-0 flex-1 gap-4 overflow-hidden">
       {/* Desktop Collapsible History Sidebar */}
       {desktopHistoryOpen && (
-        <div className="hidden w-[268px] shrink-0 xl:block 2xl:w-[290px]">
+        <div className="hidden min-h-0 w-[268px] shrink-0 xl:block 2xl:w-[290px]">
           <ConversationSidebar
             variant="panel"
             totalCount={convData?.total ?? convData?.conversations?.length ?? 0}
@@ -623,7 +623,7 @@ const ChatWorkspace = ({
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="min-h-0 flex-1 overflow-y-auto"
+          className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
           <MessageList
             messages={localMessages}

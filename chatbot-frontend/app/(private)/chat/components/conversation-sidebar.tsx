@@ -110,7 +110,7 @@ const ConversationSidebar = ({
   return (
     <div
       className={cn(
-        "flex h-full flex-col overflow-hidden",
+        "relative flex h-full flex-col overflow-hidden",
         isDrawer
           ? "bg-background"
           : "rounded-xl border border-border/70 bg-card/60",
@@ -171,7 +171,7 @@ const ConversationSidebar = ({
         />
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-2">
+      <div className="relative min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-2">
         {isLoading ? (
           <div className="space-y-2 p-1">
             {Array.from({ length: 5 }).map((_, idx) => (
@@ -236,10 +236,9 @@ const ConversationSidebar = ({
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="h-9 w-9 shrink-0 cursor-pointer opacity-100 xl:h-7 xl:w-7 xl:opacity-70 xl:group-hover:opacity-100"
+                          className="relative h-9 w-9 shrink-0 cursor-pointer opacity-100 xl:h-7 xl:w-7 xl:opacity-70 xl:group-hover:opacity-100"
                           aria-label="Conversation options"
                         >
-                          <span className="sr-only">Open menu</span>
                           <MoreHorizontal className="h-4 w-4 xl:h-3.5 xl:w-3.5" />
                         </Button>
                       </DropdownMenuTrigger>
