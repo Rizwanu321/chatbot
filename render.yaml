@@ -23,7 +23,11 @@ services:
         value: aws
       - key: PINECONE_REGION
         value: us-east-1
+      - key: PINECONE_READY_TIMEOUT
+        value: "180"
       # LLM & RAG defaults
+      - key: MAX_UPLOAD_BYTES
+        value: "10485760"
       - key: GROQ_CHAT_MODEL
         value: openai/gpt-oss-20b
       - key: GROQ_REASONING_EFFORT
@@ -38,6 +42,8 @@ services:
         value: "0.4"
       - key: HITL_ENABLED
         value: "true"
+      - key: HITL_ALLOW_SELF_APPROVAL
+        value: "true"
       - key: MEMORY_TURNS
         value: "6"
       # Auth & cookies
@@ -51,6 +57,10 @@ services:
         value: "30"
       - key: REFRESH_TOKEN_EXPIRE_DAYS
         value: "7"
+      - key: LOGIN_MAX_ATTEMPTS
+        value: "5"
+      - key: LOGIN_WINDOW_MINUTES
+        value: "15"
       - key: JWT_SECRET_KEY
         generateValue: true
       # Email defaults
@@ -68,8 +78,6 @@ services:
       - key: RIUS_SERVICE_NAME
         value: chatbot-rag
       - key: RIUS_DISABLED
-        value: "false"
-      - key: RIUS_CAPTURE_CONTENT
         value: "false"
       # Secrets & environment-specific values (prompted during Blueprint creation)
       - key: DATABASE_URL
